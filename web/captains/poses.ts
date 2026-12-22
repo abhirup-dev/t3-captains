@@ -9,7 +9,7 @@ export interface Pose {
   /** How long both pictures take together. */
   readonly seconds?: number;
   /** How the whole face moves. Only for a captain that needs you. */
-  readonly move?: "swim" | "launch" | "fidget" | "jump";
+  readonly move?: "swim" | "launch" | "fidget" | "jump" | "pounce" | "rattle";
 }
 
 /** Swaps rows of a picture, by row number. */
@@ -29,7 +29,9 @@ const nap = (picture: Picture): Pose => ({
 
 /*
  * The outline alone should tell the mood: asleep under a "Z" when idle, at its job when working, wild
- * when it needs you. Fire is only for a captain that needs you. For the letters, see PAINT in PixelAvatar.tsx.
+ * when it needs you. Fire is only for a captain that needs you.
+ * The status badge covers the bottom right corner, so whatever moves there goes unseen. For the
+ * letters, see PAINT in PixelAvatar.tsx.
  */
 
 // ---- ghost: naps, thin and limp, sits down fat behind a laptop, swims at you with its arms up
@@ -208,19 +210,19 @@ const hatNap: Picture = [
 ];
 
 const hatHammer: Picture = [
-  "..######......",
-  ".########.ggg.",
-  ".########.ggg.",
-  "##########.n..",
-  "...........n..",
-  "#ops##ops#.n..",
-  "#opp##opp##n..",
-  "#ooo##ooo###..",
-  ".########.....",
-  ".###..###.....",
-  ".########.....",
-  "..##..##....g.",
-  "..##..##....g.",
+  "......######..",
+  ".ggg.########.",
+  ".ggg.########.",
+  "..n.##########",
+  "..n...........",
+  "..n.#spo##spo#",
+  "..n##ppo##ppo#",
+  "..###ooo##ooo#",
+  ".....########.",
+  ".....###..###.",
+  ".....########.",
+  ".g....##..##..",
+  ".g....##..##..",
 ];
 
 const hatPanic: Picture = [
@@ -238,6 +240,104 @@ const hatPanic: Picture = [
   "..##########..",
   "...##....##...",
   "..##......##..",
+];
+
+// ---- cat: curls up under its tail, pats a ball of yarn, arches and bristles
+
+const catNap: Picture = [
+  "..........gggg",
+  "............g.",
+  "...........g..",
+  "..........gggg",
+  "",
+  "#......#......",
+  "##....##.###..",
+  "#############.",
+  "##############",
+  "#dd##dd#######",
+  "##############",
+  "##############",
+  ".bbbbbbbbbbb##",
+];
+
+const catYarn: Picture = [
+  "......#......#",
+  "......##....##",
+  "......########",
+  "......#oo##oo#",
+  "......#po##po#",
+  "......###bb###",
+  ".......######.",
+  "....#.#######.",
+  ".....########.",
+  "..ccc..######.",
+  ".ccwcc.######.",
+  ".cccwc.#######",
+  "..ccc.########",
+];
+
+const catArch: Picture = [
+  "#......#....##",
+  "##....##.#.##.",
+  "########.####.",
+  "#oo##oo######.",
+  "#op##po#######",
+  "#oo##oo#######",
+  "###dd########.",
+  "###dd###..###.",
+  ".######....##.",
+  ".##.##.....##.",
+  ".##.##.....##.",
+  "##..##....##..",
+  "##..##....##..",
+];
+
+// ---- mug: turned over to dry, coffee drips in, boils over
+
+const mugNap: Picture = [
+  "..........gggg",
+  "............g.",
+  "...........g..",
+  "..........gggg",
+  "..#######.....",
+  ".#########....",
+  "###########...",
+  "##############",
+  "##dd###dd##..#",
+  "###########..#",
+  "##############",
+  "###########...",
+  "bbbbbbbbbbb...",
+];
+
+const mugBrew: Picture = [
+  "..ggggggg.....",
+  "....ggg.......",
+  ".....n....g...",
+  "...........g..",
+  "#nnnnnnnnn#...",
+  "##############",
+  "#oop###poo#..#",
+  "#ooo###ooo#..#",
+  "#ooo###ooo####",
+  "###########...",
+  ".#########....",
+  "..#######.....",
+];
+
+const mugBoil: Picture = [
+  ".g..g...g.....",
+  "..g..g.g..g...",
+  "n..nn..n.n....",
+  ".nnnnnnnnn....",
+  "nnnnnnnnnnn...",
+  "n#n###n##n####",
+  "#ooo###ooo#..#",
+  "#opo###opo#..#",
+  "#ooo###ooo####",
+  "####ddd####...",
+  ".###ddd###....",
+  "..#######.....",
 ];
 
 /** Faces that act. The others blink, and jump when they need you. */
@@ -327,16 +427,16 @@ export const POSES: Partial<Record<Face, Readonly<Record<Mood, Pose>>>> = {
       frames: [
         hatHammer,
         change(hatHammer, {
-          1: ".########.....",
-          2: ".########.....",
-          3: "##########....",
+          1: ".....########.",
+          2: ".....########.",
+          3: "....##########",
           4: "",
-          5: "#ops##ops#....",
-          6: "#opp##opp#....",
-          7: "#ooo##ooo##...",
-          8: ".########.#...",
-          9: ".###..###.nggg",
-          10: ".########..ggg",
+          5: "....#spo##spo#",
+          6: "....#ppo##ppo#",
+          7: "...##ooo##ooo#",
+          8: "...#.########.",
+          9: "gggn.###..###.",
+          10: "ggg..########.",
         }),
       ],
       seconds: 1.6,
@@ -358,6 +458,61 @@ export const POSES: Partial<Record<Face, Readonly<Record<Mood, Pose>>>> = {
       ],
       seconds: 0.36,
       move: "jump",
+    },
+  },
+  cat: {
+    awake: nap(catNap),
+    working: {
+      frames: [
+        catYarn,
+        change(catYarn, {
+          7: ".......######.",
+          8: "......#######.",
+          9: ".ccc#########.",
+          10: "ccwcc..######.",
+          11: "cccwc..#######",
+          12: ".ccc..########",
+        }),
+      ],
+      seconds: 1.8,
+    },
+    attention: {
+      frames: [
+        catArch,
+        change(catArch, {
+          0: "#......#.##...",
+          1: "##....##..##..",
+          2: "########.#.##.",
+          6: "##dddd#######.",
+          7: "##dddd##..###.",
+          11: "..##.##...##..",
+          12: "..##.##...##..",
+        }),
+      ],
+      seconds: 0.36,
+      move: "pounce",
+    },
+  },
+  coffee: {
+    awake: nap(mugNap),
+    working: {
+      frames: [mugBrew, change(mugBrew, { 2: "...........g..", 3: ".....n....g..." })],
+      seconds: 1.8,
+    },
+    attention: {
+      frames: [
+        mugBoil,
+        change(mugBoil, {
+          0: "g..g..g..g....",
+          1: ".g...g...g....",
+          2: ".nn..n..nn....",
+          3: "nnnnnnnnnnn...",
+          5: "#n##n##n#n####",
+          9: "#####d#####...",
+        }),
+      ],
+      seconds: 0.3,
+      move: "rattle",
     },
   },
 };
