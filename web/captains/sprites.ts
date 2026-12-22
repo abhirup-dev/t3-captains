@@ -6,9 +6,11 @@ interface Sprite {
   readonly label: string;
   /**
    * 14 cells wide. "#" is body, "o" is an eye. A face with "p" pupils looks around instead of
-   * blinking, and "l" and "r" are eyebrows that move on their own.
+   * blinking.
    */
   readonly rows: ReadonlyArray<string>;
+  /** Eyebrows for each mood, drawn over the top rows. */
+  readonly brows?: Readonly<Record<"awake" | "working" | "attention", ReadonlyArray<string>>>;
 }
 
 export const SPRITES: ReadonlyArray<Sprite> = [
@@ -360,8 +362,8 @@ export const SPRITES: ReadonlyArray<Sprite> = [
     label: "Nerd",
     rows: [
       "..............",
-      "..lll....rrr..",
-      ".lllll..rrrrr.",
+      "..............",
+      "..............",
       "..............",
       "######..######",
       "######oo######",
@@ -373,6 +375,11 @@ export const SPRITES: ReadonlyArray<Sprite> = [
       ".####....####.",
       "..............",
     ],
+    brows: {
+      awake: ["...###..###...", ".####....####.", ".##........##."],
+      working: [".###......###.", "..####..####..", "....##..##...."],
+      attention: ["..............", "..###....###..", ".#####..#####."],
+    },
   },
 ];
 

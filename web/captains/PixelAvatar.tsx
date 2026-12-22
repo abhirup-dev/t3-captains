@@ -26,14 +26,17 @@ function pixelPath(rows: ReadonlyArray<string>, marks: string): string {
 }
 
 const PATHS = new Map(
-  SPRITES.map(({ icon, rows }) => [
+  SPRITES.map(({ icon, rows, brows }) => [
     icon,
     {
       body: pixelPath(rows, "#"),
       eyes: pixelPath(rows, "op"),
       pupils: pixelPath(rows, "p"),
-      browLeft: pixelPath(rows, "l"),
-      browRight: pixelPath(rows, "r"),
+      brows: brows && {
+        awake: pixelPath(brows.awake, "#"),
+        working: pixelPath(brows.working, "#"),
+        attention: pixelPath(brows.attention, "#"),
+      },
     },
   ]),
 );
@@ -55,19 +58,15 @@ export function PixelAvatar(props: {
       viewBox={`0 0 ${GRID} ${GRID}`}
       shapeRendering="crispEdges"
       data-mood={props.mood}
+      data-brows={paths.brows ? "" : undefined}
       className={cn("size-8 shrink-0", props.className)}
       style={{ "--captain-delay": `${delay}s` } as CSSProperties}
     >
       <path d={paths.body} fill={LOOK_COLORS[props.look.color]} />
       <path className={paths.pupils ? undefined : "captain-eyes"} d={paths.eyes} fill="#fff" />
-      {paths.pupils ? (
-        <>
-          <path className="captain-pupils" d={paths.pupils} fill="#18181b" />
-          <g fill={LOOK_COLORS[props.look.color]}>
-            <path className="captain-brow-left" d={paths.browLeft} />
-            <path className="captain-brow-right" d={paths.browRight} />
-          </g>
-        </>
+      {paths.pupils ? <path className="captain-pupils" d={paths.pupils} fill="#18181b" /> : null}
+      {paths.brows ? (
+        <path d={paths.brows[props.mood ?? "awake"]} fill={LOOK_COLORS[props.look.color]} />
       ) : null}
     </svg>
   );

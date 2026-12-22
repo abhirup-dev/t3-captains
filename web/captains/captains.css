@@ -17,21 +17,18 @@
     animation: captain-wave 2.4s step-end infinite;
   }
 
-  /* One unit is one pixel of the face. Eyebrows wiggle now and then, and dance while it works. */
+  /* Eyebrows show the mood, so this face keeps still and only jumps when it needs you. */
+  svg[data-brows][data-mood="working"] {
+    animation: none;
+  }
+
+  svg[data-brows][data-mood="attention"] {
+    animation: captain-hop 0.56s step-end infinite;
+  }
+
+  /* One unit is one pixel of the face. */
   [data-mood] .captain-pupils {
-    animation: captain-look 5s var(--captain-delay, 0s) step-end infinite;
-  }
-
-  [data-mood] .captain-brow-left {
-    animation: captain-brow-left 4s step-end infinite;
-  }
-
-  [data-mood] .captain-brow-right {
-    animation: captain-brow-right 4s step-end infinite;
-  }
-
-  [data-mood="working"] :is(.captain-brow-left, .captain-brow-right) {
-    animation-duration: 1.4s;
+    animation: captain-look 9s var(--captain-delay, 0s) step-end infinite;
   }
 
   .captain-glow {
@@ -53,54 +50,17 @@
 
 @keyframes captain-look {
   0%,
-  40%,
-  78% {
+  58%,
+  92% {
     transform: none;
   }
 
-  18% {
+  46% {
     transform: translate(-1px, 0);
   }
 
-  30% {
-    transform: translate(-1px, -1px);
-  }
-
-  52% {
+  80% {
     transform: translate(1px, 0);
-  }
-
-  66% {
-    transform: translate(1px, -1px);
-  }
-}
-
-@keyframes captain-brow-left {
-  0%,
-  60%,
-  80% {
-    transform: none;
-  }
-
-  50%,
-  70%,
-  90% {
-    transform: translateY(-1px);
-  }
-}
-
-@keyframes captain-brow-right {
-  0%,
-  50%,
-  70%,
-  90% {
-    transform: none;
-  }
-
-  40%,
-  60%,
-  80% {
-    transform: translateY(-1px);
   }
 }
 

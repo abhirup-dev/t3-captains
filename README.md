@@ -28,6 +28,15 @@ Then in T3 Code: **View → Use Custom Frontend…** → pick `dist`. T3 remembe
 
 After a T3 Code update: check out the new version's tag in `~/t3code-captains`, install its packages, and run `web/build.sh` again. If `web/t3.patch` no longer applies, the stock sidebar changed there; the edits are small.
 
+## Right-click a captain
+
+You get T3's own thread menu, with "Edit and assign…" and "Turn back into a thread" on top. A few actions go a little further for captains:
+
+- **Settle / Snooze**: the captain leaves the panel for T3's Settled or Snoozed shelf (in its Captains group), and comes back on Un-settle, Wake, its snooze time or a new message. Settling unpins, as in T3; Un-settle from the sidebar pins it again, a new message does not.
+- **Rename…** opens the captain's dialog, and **Regenerate title** puts `CAPTN:` back.
+- **Organize**: a captain outside the Captains group also gets an ordinary row in the list.
+- **Continue on another machine…**: the captain's tags follow it once that machine's threads are loaded here.
+
 ## Test
 
 ```bash

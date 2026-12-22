@@ -1,4 +1,9 @@
-import type { ModelSelection, ProjectId, ProviderInstanceId, ServerSettings } from "@t3tools/contracts";
+import type {
+  ModelSelection,
+  ProjectId,
+  ProviderInstanceId,
+  ServerSettings,
+} from "@t3tools/contracts";
 import { createModelSelection, pickModelSelection } from "@t3tools/shared/model";
 import {
   resolveProjectSettings,

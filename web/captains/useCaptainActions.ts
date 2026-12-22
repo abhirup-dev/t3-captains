@@ -13,6 +13,7 @@ import type {
   ThreadId,
 } from "@t3tools/contracts";
 import { useMessages } from "gt-react";
+import { useEffect, useRef } from "react";
 
 import { newMessageId, newThreadId } from "../../lib/utils";
 import { projectEnvironment } from "../../state/projects";
@@ -177,5 +178,63 @@ export function useCaptainActions() {
     await writeInfo(thread, null);
   };
 
-  return { create, edit, retire };
+  /** Makes `to` the captain that `from` was, and `from` an ordinary thread. */
+  const move = async (from: Captain, to: EnvironmentThreadShell) => {
+    const { environmentId } = to;
+    const input = { threadId: to.id };
+    if (!(await writeInfo(to, from.info))) return;
+    landed("Could not pin the captain", await pin({ environmentId, input }));
+    landed(
+      "The captain may settle when idle",
+      await setAutoSettle({ environmentId, input: { ...input, enabled: false } }),
+    );
+    await writeInfo(from.thread, null);
+  };
+
+  return { create, edit, retire, move };
+}
+
+/** A title T3 writes after "Regenerate title" lands within this time, or not at all. */
+const TITLE_WAIT_MS = 2 * 60_000;
+
+/**
+ * Keeps a captain a captain through two of T3's menu actions that know nothing of captains: a
+ * regenerated title drops "CAPTN:", and a thread that continues on another machine drops its tags.
+ */
+export function useCaptainUpkeep(
+  captains: ReadonlyArray<Captain>,
+  threads: ReadonlyArray<EnvironmentThreadShell>,
+) {
+  const { edit, move } = useCaptainActions();
+  const awaitedTitles = useRef(new Map<string, { title: string; until: number }>());
+  const moved = useRef(new Set<string>());
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- answers changes the server makes after a menu action
+  useEffect(() => {
+    for (const captain of captains) {
+      const { key, thread, info } = captain;
+      const awaited = awaitedTitles.current.get(key);
+      if (awaited && thread.titleRegeneration == null && thread.title !== awaited.title) {
+        awaitedTitles.current.delete(key);
+        if (Date.now() < awaited.until) void edit(captain, thread.title, info);
+      }
+      const { handoff } = thread;
+      if (handoff?.state !== "departed" || moved.current.has(key)) continue;
+      const there = threads.find(
+        ({ id, environmentId }) =>
+          id === handoff.threadId && environmentId === handoff.environmentId,
+      );
+      if (!there) continue;
+      moved.current.add(key);
+      void move(captain, there);
+    }
+  });
+
+  /** Call before asking T3 for a new title. */
+  return (captain: Captain) => {
+    awaitedTitles.current.set(captain.key, {
+      title: captain.thread.title,
+      until: Date.now() + TITLE_WAIT_MS,
+    });
+  };
 }

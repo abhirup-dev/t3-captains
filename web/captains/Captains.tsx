@@ -5,10 +5,15 @@
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
+  effectiveSnoozed,
+  isThreadWokeUnseen,
+  threadWokeAt,
+} from "@t3tools/client-runtime/state/thread-settled";
+import {
   hasUnseenCompletion,
   resolveThreadListRowStatus,
 } from "@t3tools/client-runtime/state/thread-status";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ContextMenuItem, ScopedThreadRef } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 import { PlusIcon } from "lucide-react";
 import {
@@ -16,8 +21,10 @@ import {
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
+  type Ref,
   use,
   useEffect,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
@@ -25,7 +32,6 @@ import {
 
 import { cn } from "~/lib/utils";
 import { contextMenuSourceOf } from "../../contextMenuSource";
-import { readLocalApi } from "../../localApi";
 import { useThreadVisibleTurnItems } from "../../state/entities";
 import { useUiStateStore } from "../../uiStateStore";
 import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
@@ -34,7 +40,14 @@ import { resolveThreadStatusPresentation, TopStatusIcon } from "../sidebar/Sideb
 import { ThreadHoverCardTrigger } from "../ThreadHoverCard";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { CaptainDialog } from "./CaptainDialog";
-import { type CaptainInfo, covers, nameOf, readCaptain, type Target } from "./model";
+import {
+  type CaptainInfo,
+  CAPTAINS_GROUP,
+  covers,
+  nameOf,
+  readCaptain,
+  type Target,
+} from "./model";
 import { type Mood, PixelAvatar } from "./PixelAvatar";
 import { LOOK_COLORS } from "./sprites";
 import { useCaptainActions } from "./useCaptainActions";
@@ -54,6 +67,16 @@ const SHOWN = 5;
 const refOf = (thread: Thread) => scopeThreadRef(thread.environmentId, thread.id);
 
 export const isCaptainThread = (thread: Thread) => readCaptain(thread.tags) !== null;
+
+/** Settled or snoozed by hand: the captain waits in T3's own shelf, not in the panel. */
+export const isParkedCaptain = (thread: Thread, now: string) =>
+  thread.settledOverride === "settled" || effectiveSnoozed(thread, { now });
+
+/** The list leaves a captain out, unless it is parked or you moved it out of the Captains group. */
+export const isListedBesideCaptains = (thread: Thread, now: string) =>
+  !isCaptainThread(thread) ||
+  isParkedCaptain(thread, now) ||
+  thread.group?.id !== CAPTAINS_GROUP.id;
 
 export function captainsOf(threads: ReadonlyArray<Thread>): ReadonlyArray<Captain> {
   return threads.flatMap((thread) => {
@@ -82,11 +105,17 @@ export function threadStatusOf(
   };
   const status = resolveThreadListRowStatus(row);
   const unread = status === "ready" && hasUnseenCompletion(row);
+  const woke = isThreadWokeUnseen({
+    wokeAt: threadWokeAt(thread, { now: new Date().toISOString() }),
+    settled: thread.settledOverride === "settled",
+    lastVisitedAt: row.lastVisitedAt,
+    latestRunCompletedAt: null,
+  });
   const rank =
     status === "action"
       ? 0
       : status === "ready"
-        ? unread
+        ? unread || woke
           ? UNREAD_DONE_RANK
           : 9
         : (HEADING_STATUS_RANK[status] ?? 8);
@@ -94,7 +123,7 @@ export function threadStatusOf(
     status,
     unread,
     goal: thread.goal?.status === "active",
-    woke: false,
+    woke,
   });
   return { thread, rank, badge };
 }
@@ -212,11 +241,44 @@ function CaptainCard(props: { ranked: RankedCaptain; threads: ReadonlyArray<Thre
   );
 }
 
+/** What the thread menu can ask of the panel. */
+export interface CaptainPanelHandle {
+  readonly edit: (captain: Captain) => void;
+  readonly retire: (captain: Captain) => void;
+}
+
+/** What a captain's menu has on top of T3's own thread menu. */
+const CAPTAIN_MENU_ITEMS = [
+  { id: "captain-edit", label: "Edit and assign…" },
+  { id: "captain-retire", label: "Turn back into a thread" },
+] as const;
+export type CaptainMenuId = (typeof CAPTAIN_MENU_ITEMS)[number]["id"];
+
+/** T3's items as they are, below the captain's own two. */
+export const withCaptainItems = <T extends string>(
+  isCaptain: boolean,
+  items: ReadonlyArray<ContextMenuItem<T>>,
+): ReadonlyArray<ContextMenuItem<T | CaptainMenuId>> =>
+  isCaptain
+    ? [
+        ...CAPTAIN_MENU_ITEMS,
+        ...items.map((item, index) => (index === 0 ? { ...item, separatorBefore: true } : item)),
+      ]
+    : items;
+
 export function CaptainPanel(props: {
+  readonly ref: Ref<CaptainPanelHandle>;
   readonly captains: ReadonlyArray<Captain>;
+  /** Also the parked ones, so a new captain gets a face of its own. */
+  readonly allCaptains: ReadonlyArray<Captain>;
   readonly threads: ReadonlyArray<Thread>;
   readonly routeThreadKey: string | null;
   readonly onOpen: (ref: ScopedThreadRef) => void;
+  readonly onMenu: (
+    ref: ScopedThreadRef,
+    position: { x: number; y: number },
+    source: ReturnType<typeof contextMenuSourceOf>,
+  ) => void;
   /** Tells whether the panel is scrolled out of view. */
   readonly onAway: (away: boolean) => void;
 }) {
@@ -247,18 +309,18 @@ export function CaptainPanel(props: {
     };
   }, [onAway]);
 
-  const openMenu = async (event: ReactMouseEvent, captain: Captain) => {
+  useImperativeHandle(props.ref, () => ({
+    edit: setDialog,
+    retire: (captain) => void retire(captain),
+  }));
+
+  const openMenu = (event: ReactMouseEvent, captain: Captain) => {
     event.preventDefault();
-    const choice = await readLocalApi()?.contextMenu.show(
-      [
-        { id: "edit" as const, label: "Edit and assign…" },
-        { id: "retire" as const, label: "Turn back into a thread" },
-      ],
+    props.onMenu(
+      refOf(captain.thread),
       { x: event.clientX, y: event.clientY },
       contextMenuSourceOf(event),
     );
-    if (choice === "edit") setDialog(captain);
-    if (choice === "retire") void retire(captain);
   };
 
   const shown = showAll ? ranked : ranked.slice(0, SHOWN);
@@ -303,7 +365,7 @@ export function CaptainPanel(props: {
                     type="button"
                     aria-current={isActive ? "page" : undefined}
                     onClick={() => props.onOpen(refOf(captain.thread))}
-                    onContextMenu={(event) => void openMenu(event, captain)}
+                    onContextMenu={(event) => openMenu(event, captain)}
                     style={{ "--captain-hue": LOOK_COLORS[captain.info.color] } as CSSProperties}
                     className={cn(
                       "relative flex min-w-0 cursor-pointer flex-col items-center gap-1 overflow-hidden rounded-xl pt-2 pb-1.5 outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
@@ -346,7 +408,7 @@ export function CaptainPanel(props: {
       {dialog !== null ? (
         <CaptainDialog
           captain={dialog === "new" ? null : dialog}
-          usedFaces={props.captains.map((captain) => captain.info.face)}
+          usedFaces={props.allCaptains.map((captain) => captain.info.face)}
           threads={props.threads}
           onClose={() => setDialog(null)}
           onCreated={props.onOpen}
