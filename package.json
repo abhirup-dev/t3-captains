@@ -1,0 +1,17 @@
+{
+  "name": "t3-captains",
+  "version": "0.1.0",
+  "description": "Long-lived T3 Code threads that look after your groups and threads. CLI + sidebar.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "bin": { "t3-captains": "src/cli.ts" },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "bunx tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "1.2.20",
+    "typescript": "5.9.2"
+  }
+}

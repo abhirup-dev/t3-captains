@@ -1,0 +1,265 @@
+diff --git a/apps/web/src/components/Sidebar.tsx b/apps/web/src/components/Sidebar.tsx
+index 00df0acc..d1b5d4a7 100644
+--- a/apps/web/src/components/Sidebar.tsx
++++ b/apps/web/src/components/Sidebar.tsx
+@@ -272,6 +272,13 @@ import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
+ import { onNavigationBlocked } from "../lib/navigationBlockers";
+ import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
+ import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
++import {
++  CaptainFacesProvider,
++  CaptainPanel,
++  CaptainPill,
++  captainsOf,
++  isCaptainThread,
++} from "./captains/Captains";
+ import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
+ import {
+   composerDraftHasUserContent,
+@@ -1239,10 +1246,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+       ? allThreads
+       : allThreads.filter((thread) => !excludedEnvironmentIds.has(thread.environmentId));
+   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
++  const captains = captainsOf(allThreads);
++  const [captainsAway, setCaptainsAway] = useState(false);
++  // Captains have their panel, so the list leaves them out. Search still finds them.
++  const withoutCaptains =
++    isSearchingThreads || captains.length === 0
++      ? threads
++      : threads.filter((thread) => !isCaptainThread(thread));
+   const listedThreads =
+     promotingDraftThreadKeys.length === 0
+-      ? threads
+-      : threads.map((thread) =>
++      ? withoutCaptains
++      : withoutCaptains.map((thread) =>
+           promotingDraftThreadKeys.includes(threadShellKey(thread))
+             ? asLaunchingThread(thread)
+             : thread,
+@@ -1279,7 +1293,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+     // An unsent draft's key names no thread, so it never scans the list.
+     findThread: (key) =>
+       key === routeRowThreadKey
+-        ? threads.find((candidate) => threadShellKey(candidate) === key)
++        ? withoutCaptains.find((candidate) => threadShellKey(candidate) === key)
+         : undefined,
+   });
+   const projectScopeKeys = revealWidensScope ? [] : chosenProjectScopeKeys;
+@@ -3729,7 +3743,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+     shortcutLabelForCommand(keybindings, "chat.new") ??
+     (canReuseCurrentProject ? shortcutLabelForCommand(keybindings, "chat.newLocal") : undefined);
+   const newThreadInProjectShortcutLabel = shortcutLabelForCommand(keybindings, "chat.newLocal");
++  const openCaptain = (ref: ScopedThreadRef) => void navigateToThread(ref);
+   return (
++    <CaptainFacesProvider captains={captains} onOpen={openCaptain}>
+     <SidebarFolderDrop>
+       <SidebarChromeHeader isElectron={isElectron} />
+       <SidebarContent
+@@ -3779,6 +3795,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+                   onOpenAddProject={openAddProjectCommandPalette}
+                 />
+               }
++              captains={
++                captainsAway && !searchFocused && !isSearchingThreads ? (
++                  <CaptainPill
++                    captains={captains}
++                    onClick={() => scrollSidebarToTop(sidebarContentRef.current)}
++                  />
++                ) : null
++              }
+               onNewThread={handleNewThreadClick}
+               newThreadDisabled={projects.length === 0}
+               newThreadShortcutLabel={newThreadShortcutLabel}
+@@ -3798,6 +3822,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+         }
+       >
+         <SidebarGroup className="flex-1" role="presentation">
++          {showThreadList ? (
++            <CaptainPanel
++              captains={captains}
++              threads={allThreads}
++              routeThreadKey={routeThreadKey}
++              onOpen={openCaptain}
++              onAway={setCaptainsAway}
++            />
++          ) : null}
+           {showRecentSearches ? (
+             <>
+               <ul
+@@ -4498,5 +4531,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+       </SidebarContent>
+       <SidebarChromeFooter isElectron={isElectron} />
+     </SidebarFolderDrop>
++    </CaptainFacesProvider>
+   );
+ }
+diff --git a/apps/web/src/components/sidebar/SidebarThreadGroup.tsx b/apps/web/src/components/sidebar/SidebarThreadGroup.tsx
+index 3eedd6dc..e18e7839 100644
+--- a/apps/web/src/components/sidebar/SidebarThreadGroup.tsx
++++ b/apps/web/src/components/sidebar/SidebarThreadGroup.tsx
+@@ -42,6 +42,7 @@ import {
+ } from "lucide-react";
+ import { cn } from "~/lib/utils";
+ import { textDirection } from "~/textDirection";
++import { CaptainFaces } from "../captains/Captains";
+ import { ThreadGroupIcon } from "../ProjectFavicon";
+ import { projectIconTintClassName } from "../../projectIconColors";
+ import {
+@@ -87,7 +88,7 @@ interface Outline {
+ }
+ 
+ // Lower is more urgent. A status left out, like offline, leaves the heading its count.
+-const HEADING_STATUS_RANK: Partial<Record<ThreadListStatus, number>> = {
++export const HEADING_STATUS_RANK: Partial<Record<ThreadListStatus, number>> = {
+   input: 0,
+   approval: 1,
+   request: 2,
+@@ -97,7 +98,7 @@ const HEADING_STATUS_RANK: Partial<Record<ThreadListStatus, number>> = {
+   working: 4,
+   waiting: 5,
+ };
+-const UNREAD_DONE_RANK = 6;
++export const UNREAD_DONE_RANK = 6;
+ 
+ /** The status of the member whose row status is most urgent, or null when none has one. */
+ function resolveHeadingStatus(
+@@ -420,6 +421,7 @@ export function SidebarThreadGroup(props: {
+         >
+           {group.name}
+         </SharedTooltipTrigger>
++        <CaptainFaces groupId={group.id} />
+         {sharedWake ? (
+           <span className="flex shrink-0 items-center gap-1 text-xs font-normal text-info-foreground">
+             <ClockIcon className="size-3" />
+diff --git a/apps/web/src/components/sidebar/SidebarThreadHeader.tsx b/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
+index 675cef46..7b078c25 100644
+--- a/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
++++ b/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
+@@ -17,6 +17,8 @@ import { textDirection } from "~/textDirection";
+ export interface SidebarThreadHeaderProps {
+   hasProjects: boolean;
+   projectScope: ReactNode;
++  /** Small captains, while their panel is scrolled away. */
++  captains?: ReactNode;
+   onNewThread: (event: ReactMouseEvent) => void;
+   newThreadDisabled: boolean;
+   newThreadShortcutLabel: string | null | undefined;
+@@ -36,6 +38,7 @@ export interface SidebarThreadHeaderProps {
+ export function SidebarThreadHeader({
+   hasProjects,
+   projectScope,
++  captains,
+   onNewThread,
+   newThreadDisabled,
+   newThreadShortcutLabel,
+@@ -102,6 +105,7 @@ export function SidebarThreadHeader({
+           </Button>
+         ) : null}
+       </div>
++      {captains}
+       <div className="flex shrink-0 items-center">
+         {hasProjects ? projectScope : null}
+         <SidebarHeaderIconButton
+diff --git a/apps/web/src/components/sidebar/SidebarThreadRow.tsx b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
+index ed3a4eb7..19104583 100644
+--- a/apps/web/src/components/sidebar/SidebarThreadRow.tsx
++++ b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
+@@ -159,6 +159,7 @@ import {
+   SidebarThreadHostPressureIcon,
+   SidebarThreadHostPressureLine,
+ } from "./SidebarThreadHostPressure";
++import { CaptainFaces } from "../captains/Captains";
+ import { MiddleTruncate } from "../ui/middle-truncate";
+ import {
+   resolveSidebarRowLines,
+@@ -1730,6 +1731,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+         return (
+           <>
+             {title}
++            <CaptainFaces thread={thread} />
+             {isRegeneratingTitle ? (
+               <span role="status" className="sr-only">
+                 <T>Regenerating title</T>
+@@ -2002,6 +2004,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+             {outline ? projectFavicon : null}
+             {draftIndicator}
+             {title}
++            <CaptainFaces thread={thread} underHeading={outline} />
+             {outline ? (
+               // The title keeps most of the line: a long machine name truncates first.
+               <span className="flex max-w-[40%] min-w-0 items-center gap-1.5">
+diff --git a/packages/client-runtime/src/operations/commands.ts b/packages/client-runtime/src/operations/commands.ts
+index f2db30d3..af3211fa 100644
+--- a/packages/client-runtime/src/operations/commands.ts
++++ b/packages/client-runtime/src/operations/commands.ts
+@@ -185,6 +185,11 @@ export interface SetThreadGroupInput extends ThreadCommandInput {
+   readonly expectedGroup?: ThreadGroup | null;
+ }
+ 
++export interface SetThreadTagInput extends ThreadCommandInput {
++  readonly tag: string;
++  readonly tagged: boolean;
++}
++
+ interface StartThreadBootstrap {
+   readonly createThread?: {
+     readonly projectId: ProjectId;
+@@ -873,6 +878,18 @@ export const setThreadGroup = Effect.fn("EnvironmentCommands.setThreadGroup")(fu
+   });
+ });
+ 
++export const setThreadTag = Effect.fn("EnvironmentCommands.setThreadTag")(function* (
++  input: SetThreadTagInput,
++) {
++  return yield* dispatch({
++    type: "thread.tag.set",
++    commandId: yield* allocateCommandId(input),
++    threadId: input.threadId,
++    tag: input.tag,
++    tagged: input.tagged,
++  });
++});
++
+ // Servers without native resume dispatch command.text verbatim; newer ones clear
+ // it when manualContinuationOfRunId is set.
+ const MANUAL_CONTINUATION_FALLBACK_TEXT = "Continue where you left off.";
+diff --git a/packages/client-runtime/src/state/models.ts b/packages/client-runtime/src/state/models.ts
+index e85d561e..305b3e9f 100644
+--- a/packages/client-runtime/src/state/models.ts
++++ b/packages/client-runtime/src/state/models.ts
+@@ -250,6 +250,7 @@ export interface EnvironmentThreadShell {
+   readonly activeOrderKey: string | null;
+   readonly activeOrderAt?: string | null;
+   readonly group?: OrchestrationV2ThreadShell["group"];
++  readonly tags?: OrchestrationV2ThreadShell["tags"];
+   readonly pullRequests: ReadonlyArray<import("@t3tools/contracts").ThreadPullRequestLink>;
+   readonly linkedPullRequest?: ThreadLinkedPullRequest | null;
+   readonly branchPullRequest?: ThreadLinkedPullRequest | null;
+@@ -440,6 +441,7 @@ export function presentThreadShell(
+       ? {}
+       : { activeOrderAt: nullableIso(thread.activeOrderAt) }),
+     ...(thread.group ? { group: thread.group } : {}),
++    ...(thread.tags ? { tags: thread.tags } : {}),
+     ...(thread.lastVisitedAt === undefined
+       ? {}
+       : { lastVisitedAt: nullableIso(thread.lastVisitedAt) }),
+diff --git a/packages/client-runtime/src/state/threadCommands.ts b/packages/client-runtime/src/state/threadCommands.ts
+index 8903b12e..55588c35 100644
+--- a/packages/client-runtime/src/state/threadCommands.ts
++++ b/packages/client-runtime/src/state/threadCommands.ts
+@@ -48,6 +48,7 @@ import {
+   setThreadInteractionMode,
+   setThreadRuntimeMode,
+   setThreadGroup,
++  setThreadTag,
+   setThreadToolOverrides,
+   pinThread,
+   reorderPinnedThread,
+@@ -275,6 +276,7 @@ export function createThreadEnvironmentAtoms<R, E>(
+     linkIssue: threadCommand("link-issue", linkThreadIssue),
+     unlinkIssue: threadCommand("unlink-issue", unlinkThreadIssue),
+     setGroup: threadCommand("set-group", setThreadGroup),
++    setTag: threadCommand("set-tag", setThreadTag),
+     setRuntimeMode: threadCommand("set-runtime-mode", setThreadRuntimeMode),
+     setInteractionMode: threadCommand("set-interaction-mode", setThreadInteractionMode),
+     setToolOverrides: threadCommand("set-tool-overrides", setThreadToolOverrides),
