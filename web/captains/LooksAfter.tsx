@@ -1,6 +1,6 @@
 /*
- * "Looks after" in the thread details card: on a captain's thread, a shortcut to every group and
- * thread it is assigned, the one that most needs a look first.
+ * Captains in the thread details card. "Looks after" lists what a captain is assigned, as a small
+ * version of the sidebar. "Captains" lists who looks after the open thread.
  */
 import {
   scopedThreadKey,
@@ -11,7 +11,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
-import { ChevronDownIcon, SquareDashedIcon } from "lucide-react";
+import { ChevronDownIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { cn } from "~/lib/utils";
@@ -20,17 +20,20 @@ import { buildThreadRouteParams } from "../../threadRoutes";
 import { useUiStateStore } from "../../uiStateStore";
 import { ThreadDetailsControl } from "../chat/ThreadDetailsControl";
 import { ThreadDetailsSection } from "../chat/ThreadDetailsSection";
-import {
-  THREAD_DETAILS_PANEL_CHEVRON_CLASS,
-  THREAD_DETAILS_PANEL_ICON_CLASS,
-} from "../chat/threadDetailsPanelStyles";
-import { ProjectFavicon, ThreadGroupIcon } from "../ProjectFavicon";
+import { ProjectFavicon } from "../ProjectFavicon";
 import { TopStatusIcon } from "../sidebar/SidebarThreadRow";
-import { byUrgency, NEEDS_YOU_RANK, threadStatusOf } from "./Captains";
+import { Button } from "../ui/button";
+import { byUrgency, captainsOf, NEEDS_YOU_RANK, threadStatusOf } from "./Captains";
+import { type CaptainInfo, covers, looksAfter, nameOf, readCaptain } from "./model";
 import { PixelAvatar } from "./PixelAvatar";
-import { type CaptainInfo, covers, nameOf, readCaptain } from "./model";
 
 type Status = ReturnType<typeof threadStatusOf>;
+
+const isSameThread = (a: EnvironmentThreadShell, b: EnvironmentThreadShell) =>
+  a.id === b.id && a.environmentId === b.environmentId;
+
+const keyOf = (thread: EnvironmentThreadShell) =>
+  scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
 
 export function LooksAfter(props: { threadRef: ScopedThreadRef; compact: boolean }) {
   const thread = useThreadShell(props.threadRef);
@@ -39,7 +42,7 @@ export function LooksAfter(props: { threadRef: ScopedThreadRef; compact: boolean
   return (
     <LooksAfterSection
       // Each captain, and each card size, starts at its own default.
-      key={`${thread.id}:${props.compact}`}
+      key={`${keyOf(thread)}:${props.compact}`}
       captain={thread}
       info={info}
       compact={props.compact}
@@ -52,20 +55,16 @@ function LooksAfterSection(props: {
   info: CaptainInfo;
   compact: boolean;
 }) {
-  const { captain, info } = props;
+  const { captain, info, compact } = props;
   const gt = useGT();
-  const navigate = useNavigate();
+  const openThread = useOpenThread();
   const visited = useUiStateStore((state) => state.threadLastVisitedAtById);
   const shells = useQuietThreadShells(false);
-  const [open, setOpen] = useState(!props.compact);
+  const [open, setOpen] = useState(!compact);
   const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(new Set());
 
   const statuses = shells
-    .filter(
-      (thread) =>
-        thread.archivedAt === null &&
-        !(thread.id === captain.id && thread.environmentId === captain.environmentId),
-    )
+    .filter((thread) => thread.archivedAt === null && !isSameThread(thread, captain))
     .map((thread) => threadStatusOf(gt, thread, visited))
     .toSorted(byUrgency);
   const everything = info.targets.some((target) => target.kind === "all");
@@ -87,7 +86,7 @@ function LooksAfterSection(props: {
     rows
       .flatMap(({ members }) => members)
       .filter(({ rank }) => rank <= NEEDS_YOU_RANK)
-      .map(({ thread }) => scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))),
+      .map(({ thread }) => keyOf(thread)),
   ).size;
   const summary = [
     everything ? "Everything" : String(rows.length),
@@ -96,126 +95,240 @@ function LooksAfterSection(props: {
     .filter(Boolean)
     .join(" · ");
 
-  const threadRow = (status: Status, nested: boolean) => (
+  const toggleGroup = (id: string) =>
+    setOpenGroups((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  const threadRow = (status: Status) => (
     <Row
-      key={status.thread.id}
-      icon={<ThreadIcon thread={status.thread} />}
+      lead={<ThreadIcon thread={status.thread} />}
       name={readCaptain(status.thread.tags) ? nameOf(status.thread.title) : status.thread.title}
       status={status}
-      nested={nested}
-      onClick={() =>
-        void navigate({
-          to: "/$environmentId/$threadId",
-          params: buildThreadRouteParams(
-            scopeThreadRef(status.thread.environmentId, status.thread.id),
-          ),
-        })
-      }
+      onClick={() => openThread(status.thread)}
     />
   );
 
-  return (
-    <ThreadDetailsSection headingId="captain-looks-after" title="Looks after" showHeading={false}>
+  const list = open ? (
+    // The card ignores the height of anything with this marker when it decides whether it is short
+    // of room, so what you expand yourself never collapses the section.
+    <ul
+      data-thread-details-task-list={compact ? "" : undefined}
+      className="flex max-h-72 flex-col overflow-y-auto"
+    >
+      {rows.length === 0 ? (
+        <li className="px-2.5 py-1 text-muted-foreground/60 text-xs">
+          {everything ? "Nothing working or waiting for you" : "None of these are open"}
+        </li>
+      ) : null}
+      {rows.map(({ group, members, top }) => {
+        if (!group) return <li key={keyOf(top.thread)}>{threadRow(top)}</li>;
+        const expanded = openGroups.has(group.id);
+        return (
+          <li key={`group:${group.id}`}>
+            <Row
+              lead={
+                <span className="flex size-4 items-center justify-center">
+                  <ChevronDownIcon
+                    aria-hidden
+                    className={cn("size-3 text-muted-foreground", !expanded && "-rotate-90")}
+                  />
+                </span>
+              }
+              name={group.name}
+              // As in the sidebar: a collapsed group shows its most urgent status, else its count.
+              status={expanded ? { ...top, badge: null } : top}
+              count={members.length}
+              expanded={expanded}
+              onClick={() => toggleGroup(group.id)}
+            />
+            {expanded ? (
+              <ul data-thread-details-task-list={compact ? undefined : ""}>
+                {members.map((status) => (
+                  <li
+                    key={keyOf(status.thread)}
+                    className={cn("group/member relative ps-6.5", status.badge === null && WEAK)}
+                  >
+                    <Rail />
+                    {threadRow(status)}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  ) : null;
+
+  const toggle = { "aria-expanded": open, onClick: () => setOpen(!open) };
+  const summaryAndChevron = (
+    <>
+      <span
+        className={cn(
+          "text-2xs font-medium tabular-nums",
+          needYou > 0 ? "text-foreground" : "text-muted-foreground",
+        )}
+      >
+        {summary}
+      </span>
+      <ChevronDownIcon
+        aria-hidden
+        className={cn("size-3 shrink-0 transition-transform", !open && "-rotate-90")}
+      />
+    </>
+  );
+
+  // Headed the way the card's Tasks section is, at both card sizes.
+  return compact ? (
+    <ThreadDetailsSection
+      headingId="captain-looks-after"
+      title="Looks after"
+      showHeading={false}
+      data-thread-details-compact-rows
+    >
       <div>
         <button
           type="button"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-          className="flex h-8 w-full min-w-0 cursor-pointer border border-transparent items-center gap-2 rounded-md px-2.5 text-muted-foreground text-xs outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+          {...toggle}
+          className="flex h-6 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2.5 text-xs outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
         >
-          <span className="flex-1 text-left">Looks after</span>
-          <span className={cn("tabular-nums", needYou > 0 && "text-foreground")}>{summary}</span>
-          <ChevronDownIcon
-            aria-hidden
-            className={cn(
-              THREAD_DETAILS_PANEL_CHEVRON_CLASS,
-              "transition-transform",
-              !open && "-rotate-90",
-            )}
-          />
+          <span className="min-w-0 flex-1 text-left text-muted-foreground">Looks after</span>
+          {summaryAndChevron}
         </button>
-        {open ? (
-          // The card ignores the height of anything with this marker when it decides whether it is
-          // short of room, so what you expand yourself never collapses the section.
-          <ul
-            data-thread-details-task-list={props.compact ? "" : undefined}
-            className="flex max-h-64 flex-col overflow-y-auto"
+        {list}
+      </div>
+    </ThreadDetailsSection>
+  ) : (
+    <ThreadDetailsSection
+      headingId="captain-looks-after"
+      title="Looks after"
+      actions={
+        <Button
+          variant="ghost-muted"
+          size="micro"
+          aria-label={`${open ? "Collapse" : "Expand"} what it looks after: ${summary}`}
+          {...toggle}
+        >
+          {summaryAndChevron}
+        </Button>
+      }
+    >
+      {/* A section with an empty last child hides itself, so a collapsed list keeps this one. */}
+      <div>{list ?? <span hidden />}</div>
+    </ThreadDetailsSection>
+  );
+}
+
+/** Who looks after the open thread. Nothing for a thread no captain is assigned. */
+export function LookedAfterBy(props: { threadRef: ScopedThreadRef; compact: boolean }) {
+  const gt = useGT();
+  const openThread = useOpenThread();
+  const thread = useThreadShell(props.threadRef);
+  const visited = useUiStateStore((state) => state.threadLastVisitedAtById);
+  const shells = useQuietThreadShells(false);
+  if (!thread) return null;
+  const captains = captainsOf(shells)
+    .filter((captain) => !isSameThread(captain.thread, thread) && looksAfter(captain.info, thread))
+    .map((captain) => ({ ...captain, ...threadStatusOf(gt, captain.thread, visited) }))
+    .toSorted(byUrgency);
+  if (captains.length === 0) return null;
+
+  return props.compact ? (
+    <ThreadDetailsSection
+      headingId="thread-captains"
+      title="Captains"
+      showHeading={false}
+      data-thread-details-compact-rows
+    >
+      <div className="flex h-6 min-w-0 items-center gap-1.5 px-2.5 text-xs">
+        <span className="min-w-0 flex-1 text-muted-foreground">Captains</span>
+        {captains.map((captain) => (
+          <button
+            key={captain.key}
+            type="button"
+            title={captain.name}
+            aria-label={`Open ${captain.name}`}
+            onClick={() => openThread(captain.thread)}
+            className="flex cursor-pointer rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
           >
-            {rows.length === 0 ? (
-              <li className="px-2.5 py-1 text-muted-foreground/60 text-xs">
-                {everything ? "Nothing working or waiting for you" : "None of these are open"}
-              </li>
-            ) : null}
-            {rows.map(({ group, members, top }) =>
-              group ? (
-                <li key={`group:${group.id}`}>
-                  <Row
-                    name={group.name}
-                    icon={
-                      <ThreadGroupIcon
-                        icon={group.icon}
-                        className={THREAD_DETAILS_PANEL_ICON_CLASS}
-                      />
-                    }
-                    status={top}
-                    count={members.length}
-                    expanded={openGroups.has(group.id)}
-                    onClick={() =>
-                      setOpenGroups((current) => {
-                        const next = new Set(current);
-                        if (!next.delete(group.id)) next.add(group.id);
-                        return next;
-                      })
-                    }
-                  />
-                  {openGroups.has(group.id) ? (
-                    <div data-thread-details-task-list={props.compact ? undefined : ""}>
-                      {members.map((status) => threadRow(status, true))}
-                    </div>
-                  ) : null}
-                </li>
-              ) : (
-                <li key={`${top.thread.environmentId}:${top.thread.id}`}>
-                  {threadRow(top, false)}
-                </li>
-              ),
-            )}
-          </ul>
-        ) : null}
+            <Face info={captain.info} />
+          </button>
+        ))}
+      </div>
+    </ThreadDetailsSection>
+  ) : (
+    <ThreadDetailsSection headingId="thread-captains" title="Captains">
+      <div>
+        <ul className="flex flex-col">
+          {captains.map((captain) => (
+            <li key={captain.key}>
+              <Row
+                lead={<Face info={captain.info} />}
+                name={captain.name}
+                status={captain}
+                onClick={() => openThread(captain.thread)}
+              />
+            </li>
+          ))}
+        </ul>
       </div>
     </ThreadDetailsSection>
   );
 }
 
-/** The icon a thread has elsewhere in T3: a captain's face, its project's icon, or no project. */
-function ThreadIcon({ thread }: { thread: EnvironmentThreadShell }) {
-  const project = useProject(scopeProjectRef(thread.environmentId, thread.projectId));
-  const captain = readCaptain(thread.tags);
-  if (captain)
-    return (
-      <PixelAvatar
-        look={{ name: captain.face, color: captain.color }}
-        className="size-4 shrink-0"
-      />
-    );
-  return project && !project.isScratch ? (
-    <ProjectFavicon project={project} className="size-4 shrink-0" />
-  ) : (
-    <SquareDashedIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
+// The sidebar's faint tier: a grouped thread that doesn't need you, until you point at it.
+const WEAK =
+  "[&_button]:text-foreground/40 [&_button:hover]:text-foreground/80 [&_[data-lead]]:opacity-45 [&_[data-lead]]:grayscale [&_button:hover_[data-lead]]:opacity-100 [&_button:hover_[data-lead]]:grayscale-0";
+
+/** The sidebar's group rail: a hairline below the chevron with a dot per thread. */
+function Rail() {
+  return (
+    <span aria-hidden className="pointer-events-none absolute inset-y-0 start-4.5">
+      <span className="absolute top-0 h-full w-px bg-foreground/10 group-last/member:h-1/2" />
+      <span className="absolute top-1/2 -start-[1.5px] size-1 -translate-y-1/2 rounded-full bg-foreground/25" />
+    </span>
   );
 }
 
-// The card's own row: icon, label, then one status slot at the right edge that is kept when empty.
+function useOpenThread() {
+  const navigate = useNavigate();
+  return (thread: EnvironmentThreadShell) =>
+    void navigate({
+      to: "/$environmentId/$threadId",
+      params: buildThreadRouteParams(scopeThreadRef(thread.environmentId, thread.id)),
+    });
+}
+
+function Face({ info }: { info: CaptainInfo }) {
+  return <PixelAvatar look={{ name: info.face, color: info.color }} className="size-4 shrink-0" />;
+}
+
+/** A captain's face, the project's icon, or the sidebar's "..." for no project. */
+function ThreadIcon({ thread }: { thread: EnvironmentThreadShell }) {
+  const project = useProject(scopeProjectRef(thread.environmentId, thread.projectId));
+  const captain = readCaptain(thread.tags);
+  if (captain) return <Face info={captain} />;
+  return project && !project.isScratch ? (
+    <ProjectFavicon project={project} className="size-4 shrink-0" />
+  ) : (
+    <span aria-hidden className="w-4 shrink-0 text-center text-muted-foreground text-xs">
+      ...
+    </span>
+  );
+}
+
+// The card's own row: a 16px lead, the name, then one slot at the right edge, kept when empty.
 function Row(props: {
+  lead: ReactNode;
   name: string;
-  status: Status;
-  icon: ReactNode;
+  status: Pick<Status, "badge" | "rank">;
   count?: number;
   expanded?: boolean;
-  nested?: boolean;
   onClick: () => void;
 }) {
-  const { badge } = props.status;
+  const { badge, rank } = props.status;
   return (
     <ThreadDetailsControl
       panel
@@ -223,34 +336,28 @@ function Row(props: {
       aria-expanded={props.expanded}
       title={props.name}
       onClick={props.onClick}
-      // A nested icon starts where its group's label does.
-      className={props.nested ? "ps-9" : undefined}
+      className={rank <= NEEDS_YOU_RANK ? "text-foreground" : undefined}
     >
-      {props.icon}
-      <span className="flex min-w-0 flex-1 items-center gap-1.5">
-        <span
-          dir="auto"
-          className={cn("min-w-0 truncate", badge === null && "text-muted-foreground")}
-        >
-          {props.name}
-        </span>
-        {props.count === undefined ? null : (
-          <span className="flex shrink-0 items-center gap-0.5 text-muted-foreground text-xs tabular-nums">
-            {props.count}
-            <ChevronDownIcon
-              aria-hidden
-              className={cn("size-3 transition-transform", !props.expanded && "-rotate-90")}
-            />
-          </span>
-        )}
+      <span data-lead className="flex shrink-0">
+        {props.lead}
       </span>
-      <span className={cn("flex size-4 shrink-0 items-center justify-center", badge?.className)}>
+      <span dir="auto" className="min-w-0 flex-1 truncate">
+        {props.name}
+      </span>
+      <span
+        className={cn(
+          "flex min-w-4 shrink-0 items-center justify-center text-muted-foreground text-xs tabular-nums",
+          badge?.className,
+        )}
+      >
         {badge ? (
           <>
             <TopStatusIcon icon={badge.icon} className="size-3.5 translate-y-0" />
             <span className="sr-only">{badge.label}</span>
           </>
-        ) : null}
+        ) : (
+          props.count
+        )}
       </span>
     </ThreadDetailsControl>
   );
