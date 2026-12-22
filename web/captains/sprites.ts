@@ -6,11 +6,21 @@ interface Sprite {
   readonly label: string;
   /**
    * 14 cells wide. "#" is body, "o" is an eye. A face with "p" pupils looks around instead of
-   * blinking.
+   * blinking. "x" is a shut eye, and "s" a sparkle in a pupil that looks straight ahead.
    */
   readonly rows: ReadonlyArray<string>;
-  /** Eyebrows for each mood, drawn over the top rows. */
-  readonly brows?: Readonly<Record<"awake" | "working" | "attention", ReadonlyArray<string>>>;
+  /** Drawn instead while it has nothing to do. */
+  readonly idle?: ReadonlyArray<string>;
+  /** Drawn instead while it works. */
+  readonly working?: ReadonlyArray<string>;
+  /**
+   * What it does when it needs you: two pictures that alternate, and how the whole face moves.
+   * "f" is flame and "y" its hot middle. Without this, the face jumps.
+   */
+  readonly alert?: {
+    readonly move: "swim" | "launch" | "fidget";
+    readonly frames: readonly [ReadonlyArray<string>, ReadonlyArray<string>];
+  };
 }
 
 export const SPRITES: ReadonlyArray<Sprite> = [
@@ -27,6 +37,36 @@ export const SPRITES: ReadonlyArray<Sprite> = [
       "##oo######oo##",
       "##############",
       "..##########..",
+      "..###....###..",
+      "..##########..",
+      "...##....##...",
+      "...##....##...",
+    ],
+    idle: [
+      "....######....",
+      "...########...",
+      "...########...",
+      ".############.",
+      "..............",
+      "..#x#x##x#x#..",
+      "####x####x####",
+      "###x#x##x#x###",
+      "..##########..",
+      "..###....###..",
+      "..##########..",
+      "...##....##...",
+      "...##....##...",
+    ],
+    working: [
+      "....######....",
+      "...########...",
+      "...########...",
+      ".############.",
+      "..............",
+      "..oooo##oooo..",
+      "##opso##opso##",
+      "##oppo##oppo##",
+      "..oooo##oooo..",
       "..###....###..",
       "..##########..",
       "...##....##...",
@@ -203,6 +243,41 @@ export const SPRITES: ReadonlyArray<Sprite> = [
       ".###.####.###.",
       "..#...##...#..",
     ],
+    alert: {
+      move: "swim",
+      frames: [
+        [
+          "....######....",
+          "..##########..",
+          ".############.",
+          ".############.",
+          ".##oo####oo##.",
+          ".##oo####oo##.",
+          ".############.",
+          ".############.",
+          ".############.",
+          ".############.",
+          ".############.",
+          ".###.####.###.",
+          "..#...##...#..",
+        ],
+        [
+          "....######....",
+          "..##########..",
+          ".############.",
+          ".############.",
+          ".##oo####oo##.",
+          ".##oo####oo##.",
+          ".############.",
+          ".############.",
+          ".############.",
+          ".############.",
+          ".############.",
+          ".##.###.####..",
+          ".#...#...##...",
+        ],
+      ],
+    },
   },
   {
     icon: "cat",
@@ -241,6 +316,47 @@ export const SPRITES: ReadonlyArray<Sprite> = [
       ".....#..#.....",
       "....#.##.#....",
     ],
+    alert: {
+      move: "launch",
+      frames: [
+        [
+          "......##......",
+          ".....####.....",
+          "....######....",
+          "...########...",
+          "...#oo##oo#...",
+          "...#oo##oo#...",
+          "...########...",
+          ".#.########.#.",
+          "##.########.##",
+          "##############",
+          "##..######..##",
+          "....fyyyyf....",
+          "....fyyyyf....",
+          ".....fyyf.....",
+          "......ff......",
+        ],
+        [
+          "......##......",
+          ".....####.....",
+          "....######....",
+          "...########...",
+          "...#oo##oo#...",
+          "...#oo##oo#...",
+          "...########...",
+          ".#.########.#.",
+          "##.########.##",
+          "##############",
+          "##..######..##",
+          "....fyyyyf....",
+          "...ffyyyyff...",
+          "...f.fyyf.f...",
+          ".....fyyf.....",
+          "....f.ff.f....",
+          "......f.......",
+        ],
+      ],
+    },
   },
   {
     icon: "flask-conical",
@@ -361,9 +477,9 @@ export const SPRITES: ReadonlyArray<Sprite> = [
     icon: "glasses",
     label: "Nerd",
     rows: [
-      "..............",
-      "..............",
-      "..............",
+      "...###..###...",
+      ".####....####.",
+      ".##........##.",
       "..............",
       "######..######",
       "######oo######",
@@ -375,10 +491,55 @@ export const SPRITES: ReadonlyArray<Sprite> = [
       ".####....####.",
       "..............",
     ],
-    brows: {
-      awake: ["...###..###...", ".####....####.", ".##........##."],
-      working: [".###......###.", "..####..####..", "....##..##...."],
-      attention: ["..............", "..###....###..", ".#####..#####."],
+    working: [
+      ".###......###.",
+      "..####..####..",
+      "....##..##....",
+      "..............",
+      "######..######",
+      "######oo######",
+      "#oooo#oo#oooo#",
+      "#oppo#..#oppo#",
+      "#oppo#..#oppo#",
+      "#oooo#..#oooo#",
+      "##oo##..##oo##",
+      ".####....####.",
+      "..............",
+    ],
+    alert: {
+      move: "fidget",
+      frames: [
+        [
+          "..###.........",
+          ".#####...###..",
+          "........#####.",
+          "..............",
+          "######..######",
+          "######oo######",
+          "#oooo#oo#oooo#",
+          "#ppoo#..#ppoo#",
+          "#ppoo#..#ppoo#",
+          "#oooo#..#oooo#",
+          "##oo##..##oo##",
+          ".####....####.",
+          "..............",
+        ],
+        [
+          ".........###..",
+          "..###...#####.",
+          ".#####........",
+          "..............",
+          "######..######",
+          "######oo######",
+          "#oooo#oo#oooo#",
+          "#oopp#..#oopp#",
+          "#oopp#..#oopp#",
+          "#oooo#..#oooo#",
+          "##oo##..##oo##",
+          ".####....####.",
+          "..............",
+        ],
+      ],
     },
   },
 ];

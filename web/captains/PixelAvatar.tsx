@@ -25,18 +25,24 @@ function pixelPath(rows: ReadonlyArray<string>, marks: string): string {
   return path;
 }
 
-const PATHS = new Map(
-  SPRITES.map(({ icon, rows, brows }) => [
+const layersOf = (rows: ReadonlyArray<string>) => ({
+  body: pixelPath(rows, "#"),
+  eyes: pixelPath(rows, "ops"),
+  shut: pixelPath(rows, "x"),
+  pupils: pixelPath(rows, "ps"),
+  sparkle: pixelPath(rows, "s"),
+  flame: pixelPath(rows, "f"),
+  heat: pixelPath(rows, "y"),
+});
+
+const FACES = new Map(
+  SPRITES.map(({ icon, rows, idle, working, alert }) => [
     icon,
     {
-      body: pixelPath(rows, "#"),
-      eyes: pixelPath(rows, "op"),
-      pupils: pixelPath(rows, "p"),
-      brows: brows && {
-        awake: pixelPath(brows.awake, "#"),
-        working: pixelPath(brows.working, "#"),
-        attention: pixelPath(brows.attention, "#"),
-      },
+      rest: layersOf(rows),
+      idle: idle && layersOf(idle),
+      working: working && layersOf(working),
+      alert: alert && { move: alert.move, frames: alert.frames.map(layersOf) },
     },
   ]),
 );
@@ -49,7 +55,11 @@ export function PixelAvatar(props: {
   /** What the creature acts out. Without one it stands still. */
   mood?: Mood | undefined;
 }) {
-  const paths = PATHS.get(props.look.name) ?? PATHS.get("bot")!;
+  const face = FACES.get(props.look.name) ?? FACES.get("bot")!;
+  const alert = props.mood === "attention" ? face.alert : undefined;
+  const still =
+    props.mood === "working" ? face.working : props.mood === "awake" ? face.idle : undefined;
+  const frames = alert?.frames ?? [still ?? face.rest];
   // Different creatures blink at different times.
   const delay = -((props.look.name.length * 7 + props.look.color.length * 11) % 60) / 10;
   return (
@@ -58,16 +68,38 @@ export function PixelAvatar(props: {
       viewBox={`0 0 ${GRID} ${GRID}`}
       shapeRendering="crispEdges"
       data-mood={props.mood}
-      data-brows={paths.brows ? "" : undefined}
-      className={cn("size-8 shrink-0", props.className)}
+      data-move={alert?.move}
+      // The rocket's flame reaches below the grid.
+      className={cn("size-8 shrink-0 overflow-visible", props.className)}
       style={{ "--captain-delay": `${delay}s` } as CSSProperties}
     >
-      <path d={paths.body} fill={LOOK_COLORS[props.look.color]} />
-      <path className={paths.pupils ? undefined : "captain-eyes"} d={paths.eyes} fill="#fff" />
-      {paths.pupils ? <path className="captain-pupils" d={paths.pupils} fill="#18181b" /> : null}
-      {paths.brows ? (
-        <path d={paths.brows[props.mood ?? "awake"]} fill={LOOK_COLORS[props.look.color]} />
-      ) : null}
+      {frames.map((layers, index) => (
+        <g key={index} className={alert && "captain-frame"}>
+          <path d={layers.body} fill={LOOK_COLORS[props.look.color]} />
+          <path
+            className={layers.pupils ? undefined : "captain-eyes"}
+            d={layers.eyes}
+            fill="#fff"
+          />
+          {layers.shut ? <path d={layers.shut} fill="#fff" /> : null}
+          {layers.pupils ? (
+            <path
+              className={layers.sparkle ? undefined : "captain-pupils"}
+              d={layers.pupils}
+              fill="#18181b"
+            />
+          ) : null}
+          {layers.sparkle ? (
+            <path className="captain-sparkle" d={layers.sparkle} fill="#fff" />
+          ) : null}
+          {layers.flame ? (
+            <>
+              <path d={layers.flame} fill="#f97316" />
+              <path d={layers.heat} fill="#fde047" />
+            </>
+          ) : null}
+        </g>
+      ))}
     </svg>
   );
 }
