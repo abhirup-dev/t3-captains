@@ -3,7 +3,7 @@
 Captains are long-lived T3 Code threads that look after your thread groups and threads.
 
 - **CLI** (`src/`): `t3-captains` creates captains, assigns work to them and spawns threads. Bun, no dependencies, no background process.
-- **Sidebar** (`web/`): T3 Code's own sidebar plus a captains panel, a pill in the search row, and faces beside what each captain looks after.
+- **Sidebar** (`web/`): T3 Code's own sidebar plus a captains panel, a pill in the search row, faces beside what each captain looks after, and a "Looks after" list in the details card of a captain's thread.
 - **Skill**: `~/.config/skillshare/skills/t3-captains`.
 
 Everything is stored as tags on the captain's own thread (see `src/model.ts`). Stock T3 Code and the phone app show captains as one pinned group, "Captains", with titles like `CAPTN: genai`.

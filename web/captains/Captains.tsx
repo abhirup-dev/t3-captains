@@ -67,42 +67,59 @@ export function captainsOf(threads: ReadonlyArray<Thread>): ReadonlyArray<Captai
 
 // ---- status
 
-/** Every captain with T3's own status for its thread, the one that most needs a look first. */
+/** T3's own status for a thread, and how much it needs a look: lower is more urgent. */
+export function threadStatusOf(
+  gt: ReturnType<typeof useGT>,
+  thread: Thread,
+  visited: Readonly<Record<string, string>>,
+) {
+  const row = {
+    ...thread,
+    lastVisitedAt: resolveThreadLastVisitedAt(
+      thread.lastVisitedAt,
+      visited[scopedThreadKey(refOf(thread))],
+    ),
+  };
+  const status = resolveThreadListRowStatus(row);
+  const unread = status === "ready" && hasUnseenCompletion(row);
+  const rank =
+    status === "action"
+      ? 0
+      : status === "ready"
+        ? unread
+          ? UNREAD_DONE_RANK
+          : 9
+        : (HEADING_STATUS_RANK[status] ?? 8);
+  const badge = resolveThreadStatusPresentation(gt, {
+    status,
+    unread,
+    goal: thread.goal?.status === "active",
+    woke: false,
+  });
+  return { thread, rank, badge };
+}
+
+/** Threads at or below this rank wait for you: a question, an approval, a limit or a failure. */
+export const NEEDS_YOU_RANK = 3;
+
+type Ranked = Pick<ReturnType<typeof threadStatusOf>, "thread" | "rank">;
+export const byUrgency = (a: Ranked, b: Ranked) =>
+  a.rank - b.rank ||
+  activityOf(b.thread).localeCompare(activityOf(a.thread)) ||
+  scopedThreadKey(refOf(a.thread)).localeCompare(scopedThreadKey(refOf(b.thread)));
+
+/** Every captain with its thread's status, the one that most needs a look first. */
 function useRankedCaptains(captains: ReadonlyArray<Captain>) {
   const gt = useGT();
   const visited = useUiStateStore((state) => state.threadLastVisitedAtById);
   return captains
     .map((captain) => {
-      const { thread } = captain;
-      const row = {
-        ...thread,
-        lastVisitedAt: resolveThreadLastVisitedAt(thread.lastVisitedAt, visited[captain.key]),
-      };
-      const status = resolveThreadListRowStatus(row);
-      const unread = status === "ready" && hasUnseenCompletion(row);
-      const rank =
-        status === "action"
-          ? 0
-          : status === "ready"
-            ? unread
-              ? UNREAD_DONE_RANK
-              : 9
-            : (HEADING_STATUS_RANK[status] ?? 8);
-      const badge = resolveThreadStatusPresentation(gt, {
-        status,
-        unread,
-        goal: thread.goal?.status === "active",
-        woke: false,
-      });
-      const mood: Mood = badge?.icon === "working" ? "working" : rank <= 3 ? "attention" : "awake";
-      return { captain, rank, badge, mood };
+      const { thread, rank, badge } = threadStatusOf(gt, captain.thread, visited);
+      const mood: Mood =
+        badge?.icon === "working" ? "working" : rank <= NEEDS_YOU_RANK ? "attention" : "awake";
+      return { captain, thread, rank, badge, mood };
     })
-    .toSorted(
-      (a, b) =>
-        a.rank - b.rank ||
-        activityOf(b.captain.thread).localeCompare(activityOf(a.captain.thread)) ||
-        a.captain.key.localeCompare(b.captain.key),
-    );
+    .toSorted(byUrgency);
 }
 type RankedCaptain = ReturnType<typeof useRankedCaptains>[number];
 
@@ -117,9 +134,7 @@ const lookOf = (info: Pick<CaptainInfo, "face" | "color">) => ({
 function Badge({ badge, className }: { badge: RankedCaptain["badge"]; className: string }) {
   if (badge === null) return null;
   return (
-    <span
-      className={cn("absolute flex rounded-full bg-sidebar p-px", badge.className, className)}
-    >
+    <span className={cn("absolute flex rounded-full bg-sidebar p-px", badge.className, className)}>
       <TopStatusIcon icon={badge.icon} className="size-full translate-y-0" />
       <span className="sr-only">{badge.label}</span>
     </span>
@@ -135,7 +150,10 @@ function LastWords({ thread }: { thread: Thread }) {
     ({ item }) => item.type === "assistant_message" && item.text.trim().length > 0,
   );
   if (said?.item.type !== "assistant_message") return null;
-  const text = said.item.text.replace(/[#*`>_]/gu, "").replace(/\s+/gu, " ").trim();
+  const text = said.item.text
+    .replace(/[#*`>_]/gu, "")
+    .replace(/\s+/gu, " ")
+    .trim();
   return (
     <p className="line-clamp-3 text-foreground/80" dir="auto">
       {text.slice(0, 280)}
