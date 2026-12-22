@@ -1,4 +1,5 @@
-import type { ModelSelection, ProjectId, ServerSettings } from "@t3tools/contracts";
+import type { ModelSelection, ProjectId, ProviderInstanceId, ServerSettings } from "@t3tools/contracts";
+import { createModelSelection, pickModelSelection } from "@t3tools/shared/model";
 import {
   resolveProjectSettings,
   type LegacyProjectSettingsFields,
@@ -39,4 +40,23 @@ export function captainDefaultModel(
   );
   const fallback = models.find(({ model }) => model.isDefault) ?? models[0];
   return fallback ? { instanceId: fallback.instanceId, model: fallback.model.slug } : null;
+}
+
+/** The reasoning these models start a captain with; any other model starts at its own default. */
+const START_REASONING: Record<string, { id: string; value: string }> = {
+  "claude-opus-5-6": { id: "effort", value: "medium" },
+  "gpt-6.3-astra": { id: "reasoningEffort", value: "medium" },
+  "zai/glm-5.4": { id: "thinking", value: "max" },
+};
+
+export function startModel(
+  current: ModelSelection,
+  instanceId: ProviderInstanceId,
+  model: string,
+): ModelSelection {
+  const next = pickModelSelection(current, instanceId, model);
+  const reasoning = START_REASONING[model];
+  return next === current || !reasoning
+    ? next
+    : createModelSelection(instanceId, model, [reasoning]);
 }

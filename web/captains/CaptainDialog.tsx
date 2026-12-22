@@ -17,10 +17,11 @@ import { useEnvironmentSettings } from "../../hooks/useSettings";
 import { getCustomModelOptionsByInstance } from "../../modelSelection";
 import { providerInstanceEntriesFor } from "../../providerInstances";
 import { useProjects } from "../../state/entities";
-import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useManagedPolicy } from "../../state/managedPolicy";
+import { localEnvironmentIdAtom } from "../../state/primaryEnvironment";
 import { providersIgnoringCheckedAtAtom } from "../../state/server";
 import { ProviderModelPicker } from "../chat/ProviderModelPicker";
+import { TraitsPicker } from "../chat/TraitsPicker";
 import { ThreadGroupIcon } from "../ProjectFavicon";
 import { Button } from "../ui/button";
 import {
@@ -37,7 +38,7 @@ import { Label } from "../ui/label";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Textarea } from "../ui/textarea";
 import { type Captain, describeTargets } from "./Captains";
-import { captainDefaultModel } from "./defaultModel";
+import { captainDefaultModel, startModel } from "./defaultModel";
 import {
   CAPTAINS_GROUP,
   COLORS,
@@ -259,7 +260,8 @@ export function CaptainDialog(props: {
   const [busy, setBusy] = useState(false);
 
   // New captains start on this machine, where the t3-captains command is.
-  const environmentId = usePrimaryEnvironmentId() ?? ("" as EnvironmentId);
+  // The app may reach it as a background service, which is not the "primary" environment.
+  const environmentId = useAtomValue(localEnvironmentIdAtom) ?? ("" as EnvironmentId);
   const { scratchWorkspaceRootFor } = useScratchProject();
   const canSkipProject = scratchWorkspaceRootFor(environmentId) !== null;
   const projects = useProjects().filter(
@@ -272,6 +274,7 @@ export function CaptainDialog(props: {
   const policy = useManagedPolicy(environmentId);
   const entries = providerInstanceEntriesFor(providers, settings, project?.id ?? null);
   const selection = picked ?? captainDefaultModel(settings, project, entries);
+  const activeEntry = entries.find((entry) => entry.instanceId === selection?.instanceId);
 
   const cleanName = nameOf(name).slice(0, 80);
   const ready =
@@ -372,7 +375,7 @@ export function CaptainDialog(props: {
                       onChange={(event) => setBrief(event.target.value)}
                     />
                   </Field>
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-4">
                     <Field label="Project" htmlFor="captain-project">
                       <Select
                         value={project?.id ?? NO_PROJECT}
@@ -395,7 +398,7 @@ export function CaptainDialog(props: {
                     </Field>
                     <Field label="Model">
                       {selection ? (
-                        <div className="flex">
+                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                           <ProviderModelPicker
                             environmentId={environmentId}
                             disabled={busy}
@@ -411,9 +414,29 @@ export function CaptainDialog(props: {
                             )}
                             isComposerOwned={false}
                             onInstanceModelChange={(instanceId, model) =>
-                              setPicked(createModelSelection(instanceId, model))
+                              setPicked(startModel(selection, instanceId, model))
                             }
                           />
+                          {activeEntry ? (
+                            <TraitsPicker
+                              provider={activeEntry.driverKind}
+                              instanceId={activeEntry.instanceId}
+                              models={activeEntry.models}
+                              model={selection.model}
+                              modelOptions={selection.options ?? []}
+                              closeOnClick={false}
+                              allowPromptInjectedEffort={false}
+                              onModelOptionsChange={(options) =>
+                                setPicked(
+                                  createModelSelection(
+                                    selection.instanceId,
+                                    selection.model,
+                                    options,
+                                  ),
+                                )
+                              }
+                            />
+                          ) : null}
                         </div>
                       ) : (
                         <p className="text-destructive text-sm">No signed-in agent here.</p>
