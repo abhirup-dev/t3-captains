@@ -54,6 +54,12 @@
   }
 }
 
+/* In the bar above its own thread a captain that needs you holds its pose: you are already there. */
+[data-captain-header] svg[data-mood="attention"],
+[data-captain-header] svg[data-mood="attention"] * {
+  animation: none;
+}
+
 @keyframes captain-blink {
   0%,
   95%,

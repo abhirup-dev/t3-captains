@@ -140,7 +140,7 @@ export const byUrgency = (a: Ranked, b: Ranked) =>
   scopedThreadKey(refOf(a.thread)).localeCompare(scopedThreadKey(refOf(b.thread)));
 
 /** Every captain with its thread's status, the one that most needs a look first. */
-function useRankedCaptains(captains: ReadonlyArray<Captain>) {
+export function useRankedCaptains(captains: ReadonlyArray<Captain>) {
   const gt = useGT();
   const visited = useUiStateStore((state) => state.threadLastVisitedAtById);
   return captains
@@ -152,12 +152,12 @@ function useRankedCaptains(captains: ReadonlyArray<Captain>) {
     })
     .toSorted(byUrgency);
 }
-type RankedCaptain = ReturnType<typeof useRankedCaptains>[number];
+export type RankedCaptain = ReturnType<typeof useRankedCaptains>[number];
 
 // The last thing you said to it: this stays put while a captain works.
 const activityOf = (thread: Thread) => thread.latestUserMessageAt ?? thread.createdAt;
 
-const lookOf = (info: Pick<CaptainInfo, "face" | "color">) => ({
+export const lookOf = (info: Pick<CaptainInfo, "face" | "color">) => ({
   name: info.face,
   color: info.color,
 });

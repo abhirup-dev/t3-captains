@@ -28,6 +28,10 @@ Then in T3 Code: **View → Use Custom Frontend…** → pick `dist`. T3 remembe
 
 After a T3 Code update: check out the new version's tag in `~/t3code-captains`, install its packages, and run `web/build.sh` again. If `web/t3.patch` no longer applies, the stock sidebar changed there; the edits are small.
 
+## A captain's own thread
+
+The bar on top shows its face, a "Captain" label and one line: the step, goal or request it is on, or its job while it is idle. Renaming there keeps the `CAPTN:` prefix.
+
 ## Right-click a captain
 
 You get T3's own thread menu, with "Edit and assign…" and "Turn back into a thread" on top. A few actions go a little further for captains:
