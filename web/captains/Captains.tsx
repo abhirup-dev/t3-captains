@@ -15,7 +15,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-status";
 import type { ContextMenuItem, ScopedThreadRef } from "@t3tools/contracts";
 import { useGT } from "gt-react";
-import { PlusIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, PlusIcon } from "lucide-react";
 import {
   createContext,
   type CSSProperties,
@@ -63,6 +63,8 @@ export interface Captain {
 
 /** How many captains the panel and the pill show. */
 const SHOWN = 5;
+/** The column right of the faces, for the buttons, in pixels. */
+const BUTTONS_WIDTH = 24;
 
 const refOf = (thread: Thread) => scopeThreadRef(thread.environmentId, thread.id);
 
@@ -287,7 +289,7 @@ export function CaptainPanel(props: {
   const [showAll, setShowAll] = useState(false);
   const [dialog, setDialog] = useState<Captain | "new" | null>(null);
   const { retire } = useCaptainActions();
-  const panelRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   const [width, setWidth] = useState(0);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reports the panel leaving the scroll viewport
@@ -324,87 +326,99 @@ export function CaptainPanel(props: {
   };
 
   const shown = showAll ? ranked : ranked.slice(0, SHOWN);
-  const headerButton =
-    "cursor-pointer rounded-md text-sidebar-muted-foreground text-xs outline-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring";
+  const button =
+    "flex w-full cursor-pointer items-center justify-center rounded-md text-sidebar-muted-foreground text-xs outline-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring";
   return (
-    <div ref={panelRef} data-captains-panel className="pb-2">
-      <div className="flex h-7 items-center gap-1 ps-2 text-sidebar-muted-foreground text-xs">
-        <span className="flex-1 font-medium">Captains</span>
-        {ranked.length > SHOWN ? (
-          <button
-            type="button"
-            aria-expanded={showAll}
-            className={cn(headerButton, "h-6 px-1.5")}
-            onClick={() => setShowAll(!showAll)}
-          >
-            {showAll ? "Show less" : `All ${ranked.length}`}
-          </button>
-        ) : null}
+    <section
+      ref={panelRef}
+      aria-label="Captains"
+      data-captains-panel
+      className="flex items-start pt-1 pb-2"
+    >
+      <div className="grid min-w-0 flex-1 grid-cols-5 gap-0.5">
+        {shown.map((item, index) => {
+          const { captain, badge, mood } = item;
+          const isActive = captain.key === props.routeThreadKey;
+          return (
+            <ThreadHoverCardTrigger
+              key={captain.key}
+              card={<CaptainCard ranked={item} threads={props.threads} />}
+              // Past the panel, so the card never covers the other captains.
+              sideOffset={
+                ((SHOWN - 1 - (index % SHOWN)) * (width - BUTTONS_WIDTH)) / SHOWN +
+                BUTTONS_WIDTH +
+                12
+              }
+              render={
+                <button
+                  type="button"
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => props.onOpen(refOf(captain.thread))}
+                  onContextMenu={(event) => openMenu(event, captain)}
+                  style={{ "--captain-hue": LOOK_COLORS[captain.info.color] } as CSSProperties}
+                  className={cn(
+                    "relative flex min-w-0 cursor-pointer flex-col items-center gap-1 overflow-hidden rounded-xl pt-2 pb-1.5 outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                    isActive && "bg-sidebar-row-hover",
+                  )}
+                />
+              }
+            >
+              {badge ? (
+                <span
+                  aria-hidden
+                  className={cn(
+                    "pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,color-mix(in_srgb,var(--captain-hue)_30%,transparent),transparent_68%)]",
+                    mood === "working" && "captain-glow",
+                  )}
+                />
+              ) : null}
+              <span className="relative max-w-full">
+                <PixelAvatar
+                  look={lookOf(captain.info)}
+                  mood={mood}
+                  className={cn("size-9 max-w-full", !badge && !isActive && "opacity-55")}
+                />
+                <Badge badge={badge} className="-end-1 -bottom-0.5 size-4" />
+              </span>
+              <span
+                className={cn(
+                  "relative w-full truncate text-center text-xs",
+                  badge || isActive ? "text-sidebar-foreground" : "text-sidebar-muted-foreground",
+                )}
+                dir="auto"
+              >
+                {captain.name}
+              </span>
+            </ThreadHoverCardTrigger>
+          );
+        })}
+      </div>
+      {/* The plus is level with the faces of the first row, the chevron with their names. */}
+      <div className="flex shrink-0 flex-col pt-3.5" style={{ width: BUTTONS_WIDTH }}>
         <button
           type="button"
           aria-label="New captain"
-          className={cn(headerButton, "flex size-6 items-center justify-center")}
+          className={cn(button, "h-6")}
           onClick={() => setDialog("new")}
         >
           <PlusIcon className="size-3.5" />
         </button>
+        {ranked.length > SHOWN ? (
+          <button
+            type="button"
+            aria-expanded={showAll}
+            aria-label={showAll ? "Show fewer captains" : `Show all ${ranked.length} captains`}
+            className={cn(button, "mt-2 h-5")}
+            onClick={() => setShowAll(!showAll)}
+          >
+            {showAll ? (
+              <ChevronUpIcon className="size-3.5" />
+            ) : (
+              <ChevronDownIcon className="size-3.5" />
+            )}
+          </button>
+        ) : null}
       </div>
-      {shown.length > 0 ? (
-        <div className="grid grid-cols-5 gap-0.5">
-          {shown.map((item, index) => {
-            const { captain, badge, mood } = item;
-            const isActive = captain.key === props.routeThreadKey;
-            return (
-              <ThreadHoverCardTrigger
-                key={captain.key}
-                card={<CaptainCard ranked={item} threads={props.threads} />}
-                // Past the panel, so the card never covers the other captains.
-                sideOffset={((SHOWN - 1 - (index % SHOWN)) * width) / SHOWN + 12}
-                render={
-                  <button
-                    type="button"
-                    aria-current={isActive ? "page" : undefined}
-                    onClick={() => props.onOpen(refOf(captain.thread))}
-                    onContextMenu={(event) => openMenu(event, captain)}
-                    style={{ "--captain-hue": LOOK_COLORS[captain.info.color] } as CSSProperties}
-                    className={cn(
-                      "relative flex min-w-0 cursor-pointer flex-col items-center gap-1 overflow-hidden rounded-xl pt-2 pb-1.5 outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                      isActive && "bg-sidebar-row-hover",
-                    )}
-                  />
-                }
-              >
-                {badge ? (
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,color-mix(in_srgb,var(--captain-hue)_30%,transparent),transparent_68%)]",
-                      mood === "working" && "captain-glow",
-                    )}
-                  />
-                ) : null}
-                <span className="relative">
-                  <PixelAvatar
-                    look={lookOf(captain.info)}
-                    mood={mood}
-                    className={cn("size-9", !badge && !isActive && "opacity-55")}
-                  />
-                  <Badge badge={badge} className="-end-1 -bottom-0.5 size-4" />
-                </span>
-                <span
-                  className={cn(
-                    "relative w-full truncate text-center text-xs",
-                    badge || isActive ? "text-sidebar-foreground" : "text-sidebar-muted-foreground",
-                  )}
-                  dir="auto"
-                >
-                  {captain.name}
-                </span>
-              </ThreadHoverCardTrigger>
-            );
-          })}
-        </div>
-      ) : null}
       {dialog !== null ? (
         <CaptainDialog
           captain={dialog === "new" ? null : dialog}
@@ -414,7 +428,7 @@ export function CaptainPanel(props: {
           onCreated={props.onOpen}
         />
       ) : null}
-    </div>
+    </section>
   );
 }
 
