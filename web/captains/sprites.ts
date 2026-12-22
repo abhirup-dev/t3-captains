@@ -4,7 +4,10 @@ interface Sprite {
   /** The face's name, as stored in the captain's tags. */
   readonly icon: string;
   readonly label: string;
-  /** 14 cells wide. "#" is body, "o" is an eye. */
+  /**
+   * 14 cells wide. "#" is body, "o" is an eye. A face with "p" pupils looks around instead of
+   * blinking, and "l" and "r" are eyebrows that move on their own.
+   */
   readonly rows: ReadonlyArray<string>;
 }
 
@@ -354,20 +357,20 @@ export const SPRITES: ReadonlyArray<Sprite> = [
   // Ours, not from Captains.
   {
     icon: "glasses",
-    label: "Glasses",
+    label: "Nerd",
     rows: [
       "..............",
-      "..............",
+      "..lll....rrr..",
+      ".lllll..rrrrr.",
       "..............",
       "######..######",
-      "##############",
-      "#oooo####oooo#",
-      "#oooo#..#oooo#",
-      "#oooo#..#oooo#",
+      "######oo######",
+      "#oooo#oo#oooo#",
+      "#oppo#..#oppo#",
+      "#oppo#..#oppo#",
       "#oooo#..#oooo#",
       "##oo##..##oo##",
       ".####....####.",
-      "..............",
       "..............",
     ],
   },

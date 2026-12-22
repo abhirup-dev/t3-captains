@@ -12,13 +12,13 @@ export interface CaptainLook {
 
 const GRID = 14;
 
-function pixelPath(rows: ReadonlyArray<string>, mark: string): string {
+function pixelPath(rows: ReadonlyArray<string>, marks: string): string {
   let path = "";
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
-      if (row[x] !== mark) continue;
+      if (!marks.includes(row[x]!)) continue;
       const start = x;
-      while (row[x + 1] === mark) x++;
+      while (x + 1 < row.length && marks.includes(row[x + 1]!)) x++;
       path += `M${start} ${y}h${x - start + 1}v1h-${x - start + 1}z`;
     }
   });
@@ -28,7 +28,13 @@ function pixelPath(rows: ReadonlyArray<string>, mark: string): string {
 const PATHS = new Map(
   SPRITES.map(({ icon, rows }) => [
     icon,
-    { body: pixelPath(rows, "#"), eyes: pixelPath(rows, "o") },
+    {
+      body: pixelPath(rows, "#"),
+      eyes: pixelPath(rows, "op"),
+      pupils: pixelPath(rows, "p"),
+      browLeft: pixelPath(rows, "l"),
+      browRight: pixelPath(rows, "r"),
+    },
   ]),
 );
 
@@ -53,7 +59,16 @@ export function PixelAvatar(props: {
       style={{ "--captain-delay": `${delay}s` } as CSSProperties}
     >
       <path d={paths.body} fill={LOOK_COLORS[props.look.color]} />
-      <path className="captain-eyes" d={paths.eyes} fill="#fff" />
+      <path className={paths.pupils ? undefined : "captain-eyes"} d={paths.eyes} fill="#fff" />
+      {paths.pupils ? (
+        <>
+          <path className="captain-pupils" d={paths.pupils} fill="#18181b" />
+          <g fill={LOOK_COLORS[props.look.color]}>
+            <path className="captain-brow-left" d={paths.browLeft} />
+            <path className="captain-brow-right" d={paths.browRight} />
+          </g>
+        </>
+      ) : null}
     </svg>
   );
 }
