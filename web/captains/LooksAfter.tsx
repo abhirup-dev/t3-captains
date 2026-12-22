@@ -2,24 +2,32 @@
  * "Looks after" in the thread details card: on a captain's thread, a shortcut to every group and
  * thread it is assigned, the one that most needs a look first.
  */
-import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import {
+  scopedThreadKey,
+  scopeProjectRef,
+  scopeThreadRef,
+} from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
-import { ChevronDownIcon } from "lucide-react";
-import { useState } from "react";
+import { ChevronDownIcon, SquareDashedIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
 
 import { cn } from "~/lib/utils";
-import { useQuietThreadShells, useThreadShell } from "../../state/entities";
+import { useProject, useQuietThreadShells, useThreadShell } from "../../state/entities";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { useUiStateStore } from "../../uiStateStore";
 import { ThreadDetailsControl } from "../chat/ThreadDetailsControl";
 import { ThreadDetailsSection } from "../chat/ThreadDetailsSection";
-import { THREAD_DETAILS_PANEL_LABEL_CLASS } from "../chat/threadDetailsPanelStyles";
-import { ThreadGroupIcon } from "../ProjectFavicon";
+import {
+  THREAD_DETAILS_PANEL_CHEVRON_CLASS,
+  THREAD_DETAILS_PANEL_ICON_CLASS,
+} from "../chat/threadDetailsPanelStyles";
+import { ProjectFavicon, ThreadGroupIcon } from "../ProjectFavicon";
 import { TopStatusIcon } from "../sidebar/SidebarThreadRow";
 import { byUrgency, NEEDS_YOU_RANK, threadStatusOf } from "./Captains";
+import { PixelAvatar } from "./PixelAvatar";
 import { type CaptainInfo, covers, nameOf, readCaptain } from "./model";
 
 type Status = ReturnType<typeof threadStatusOf>;
@@ -91,6 +99,7 @@ function LooksAfterSection(props: {
   const threadRow = (status: Status, nested: boolean) => (
     <Row
       key={status.thread.id}
+      icon={<ThreadIcon thread={status.thread} />}
       name={readCaptain(status.thread.tags) ? nameOf(status.thread.title) : status.thread.title}
       status={status}
       nested={nested}
@@ -112,13 +121,17 @@ function LooksAfterSection(props: {
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className="flex h-6 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2.5 text-muted-foreground text-xs outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+          className="flex h-8 w-full min-w-0 cursor-pointer border border-transparent items-center gap-2 rounded-md px-2.5 text-muted-foreground text-xs outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
         >
           <span className="flex-1 text-left">Looks after</span>
           <span className={cn("tabular-nums", needYou > 0 && "text-foreground")}>{summary}</span>
           <ChevronDownIcon
             aria-hidden
-            className={cn("size-3 shrink-0 transition-transform", !open && "-rotate-90")}
+            className={cn(
+              THREAD_DETAILS_PANEL_CHEVRON_CLASS,
+              "transition-transform",
+              !open && "-rotate-90",
+            )}
           />
         </button>
         {open ? (
@@ -126,7 +139,7 @@ function LooksAfterSection(props: {
           // short of room, so what you expand yourself never collapses the section.
           <ul
             data-thread-details-task-list={props.compact ? "" : undefined}
-            className="mt-1 flex max-h-64 flex-col overflow-y-auto"
+            className="flex max-h-64 flex-col overflow-y-auto"
           >
             {rows.length === 0 ? (
               <li className="px-2.5 py-1 text-muted-foreground/60 text-xs">
@@ -138,7 +151,12 @@ function LooksAfterSection(props: {
                 <li key={`group:${group.id}`}>
                   <Row
                     name={group.name}
-                    icon={<ThreadGroupIcon icon={group.icon} className="size-3.5 shrink-0" />}
+                    icon={
+                      <ThreadGroupIcon
+                        icon={group.icon}
+                        className={THREAD_DETAILS_PANEL_ICON_CLASS}
+                      />
+                    }
                     status={top}
                     count={members.length}
                     expanded={openGroups.has(group.id)}
@@ -169,10 +187,29 @@ function LooksAfterSection(props: {
   );
 }
 
+/** The icon a thread has elsewhere in T3: a captain's face, its project's icon, or no project. */
+function ThreadIcon({ thread }: { thread: EnvironmentThreadShell }) {
+  const project = useProject(scopeProjectRef(thread.environmentId, thread.projectId));
+  const captain = readCaptain(thread.tags);
+  if (captain)
+    return (
+      <PixelAvatar
+        look={{ name: captain.face, color: captain.color }}
+        className="size-4 shrink-0"
+      />
+    );
+  return project && !project.isScratch ? (
+    <ProjectFavicon project={project} className="size-4 shrink-0" />
+  ) : (
+    <SquareDashedIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
+  );
+}
+
+// The card's own row: icon, label, then one status slot at the right edge that is kept when empty.
 function Row(props: {
   name: string;
   status: Status;
-  icon?: React.ReactNode;
+  icon: ReactNode;
   count?: number;
   expanded?: boolean;
   nested?: boolean;
@@ -186,34 +223,35 @@ function Row(props: {
       aria-expanded={props.expanded}
       title={props.name}
       onClick={props.onClick}
-      className={cn("w-full gap-1.5", props.nested && "ps-6")}
+      // A nested icon starts where its group's label does.
+      className={props.nested ? "ps-9" : undefined}
     >
       {props.icon}
-      <span
-        dir="auto"
-        className={cn(
-          THREAD_DETAILS_PANEL_LABEL_CLASS,
-          "min-w-0 flex-1 truncate text-left",
-          badge === null && "text-muted-foreground",
-        )}
-      >
-        {props.name}
-      </span>
-      {badge ? (
-        <span className={cn("flex shrink-0", badge.className)}>
-          <TopStatusIcon icon={badge.icon} className="size-3.5" />
-          <span className="sr-only">{badge.label}</span>
+      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+        <span
+          dir="auto"
+          className={cn("min-w-0 truncate", badge === null && "text-muted-foreground")}
+        >
+          {props.name}
         </span>
-      ) : null}
-      {props.count === undefined ? null : (
-        <>
-          <span className="shrink-0 text-muted-foreground text-xs tabular-nums">{props.count}</span>
-          <ChevronDownIcon
-            aria-hidden
-            className={cn("size-3 shrink-0 transition-transform", !props.expanded && "-rotate-90")}
-          />
-        </>
-      )}
+        {props.count === undefined ? null : (
+          <span className="flex shrink-0 items-center gap-0.5 text-muted-foreground text-xs tabular-nums">
+            {props.count}
+            <ChevronDownIcon
+              aria-hidden
+              className={cn("size-3 transition-transform", !props.expanded && "-rotate-90")}
+            />
+          </span>
+        )}
+      </span>
+      <span className={cn("flex size-4 shrink-0 items-center justify-center", badge?.className)}>
+        {badge ? (
+          <>
+            <TopStatusIcon icon={badge.icon} className="size-3.5 translate-y-0" />
+            <span className="sr-only">{badge.label}</span>
+          </>
+        ) : null}
+      </span>
     </ThreadDetailsControl>
   );
 }
