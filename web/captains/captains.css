@@ -1,6 +1,6 @@
 /*
- * Captains keep still, but for a blink or a glance, while they idle or work. When one needs you it
- * gets restless, each in its own way.
+ * An idle or working captain stays put and shows what it does with two slow pictures (poses.ts), or
+ * just blinks. Only one that needs you moves about, each in its own way.
  */
 .captain-eyes {
   transform-box: fill-box;
@@ -17,48 +17,28 @@
     animation: captain-blink 6s var(--captain-delay, 0s) infinite;
   }
 
-  [data-mood]:not([data-mood="attention"]) .captain-pupils {
-    animation: captain-look 9s var(--captain-delay, 0s) step-end infinite;
-  }
-
-  .captain-sparkle {
-    animation: captain-sparkle 2.8s ease-in-out infinite;
-  }
-
   svg[data-mood="attention"] {
     animation: captain-jump 0.72s step-end infinite;
   }
 
   svg[data-move="swim"] {
-    animation: captain-swim 2.4s ease-in-out infinite;
+    animation: captain-swim 1.8s ease-in-out infinite;
   }
 
   svg[data-move="launch"] {
-    animation: captain-launch 1.6s step-end infinite;
+    animation: captain-launch 1.4s step-end infinite;
   }
 
   svg[data-move="fidget"] {
-    animation: captain-fidget 0.96s step-end infinite;
+    animation: captain-fidget 0.8s step-end infinite;
   }
 
   .captain-frame {
-    animation: captain-frame var(--captain-frame, 0.32s) step-end infinite;
+    animation: captain-frame var(--captain-frame) step-end infinite;
   }
 
   .captain-frame + .captain-frame {
-    animation-delay: calc(var(--captain-frame, 0.32s) / -2);
-  }
-
-  [data-move="swim"] {
-    --captain-frame: 0.6s;
-  }
-
-  [data-move="launch"] {
-    --captain-frame: 0.2s;
-  }
-
-  [data-move="fidget"] {
-    --captain-frame: 0.48s;
+    animation-delay: calc(var(--captain-frame) / -2);
   }
 
   .captain-glow {
@@ -75,34 +55,6 @@
 
   97% {
     transform: scaleY(0.1);
-  }
-}
-
-@keyframes captain-look {
-  0%,
-  58%,
-  92% {
-    transform: none;
-  }
-
-  46% {
-    transform: translate(-1px, 0);
-  }
-
-  80% {
-    transform: translate(1px, 0);
-  }
-}
-
-@keyframes captain-sparkle {
-  0%,
-  60%,
-  100% {
-    opacity: 1;
-  }
-
-  80% {
-    opacity: 0.25;
   }
 }
 
