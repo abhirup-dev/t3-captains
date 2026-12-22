@@ -332,7 +332,11 @@ const COMMANDS: Record<string, Command> = {
             : {}),
       });
       // T3 can put a thread started by an agent in that agent's group, so always say where it goes.
-      await state.t3.send([{ type: "thread.group.set", threadId: id, group: group ?? null }]);
+      // T3 snoozes a thread that joins a group whose threads are all snoozed, even one at work: wake it.
+      await state.t3.send([
+        { type: "thread.group.set", threadId: id, group: group ?? null },
+        { type: "thread.unsnooze", threadId: id, reason: "user" },
+      ]);
       const covered = captain.info.targets.some(
         (item) => item.kind === "all" || (target !== null && targetTag(item) === targetTag(target)),
       );
