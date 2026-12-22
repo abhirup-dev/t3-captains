@@ -68,7 +68,7 @@ const BUTTONS_WIDTH = 24;
 
 const refOf = (thread: Thread) => scopeThreadRef(thread.environmentId, thread.id);
 
-export const isCaptainThread = (thread: Thread) => readCaptain(thread.tags) !== null;
+export const isCaptainThread = (thread: Thread) => readCaptain(thread) !== null;
 
 /** Settled or snoozed by hand: the captain waits in T3's own shelf, not in the panel. */
 export const isParkedCaptain = (thread: Thread, now: string) =>
@@ -83,7 +83,7 @@ export const isListedBesideCaptains = (thread: Thread, now: string) =>
 export function captainsOf(threads: ReadonlyArray<Thread>): ReadonlyArray<Captain> {
   return threads.flatMap((thread) => {
     if (thread.archivedAt !== null) return [];
-    const info = readCaptain(thread.tags);
+    const info = readCaptain(thread);
     return info
       ? [{ key: scopedThreadKey(refOf(thread)), name: nameOf(thread.title), thread, info }]
       : [];

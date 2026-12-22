@@ -37,7 +37,7 @@ const keyOf = (thread: EnvironmentThreadShell) =>
 
 export function LooksAfter(props: { threadRef: ScopedThreadRef; compact: boolean }) {
   const thread = useThreadShell(props.threadRef);
-  const info = thread ? readCaptain(thread.tags) : null;
+  const info = thread ? readCaptain(thread) : null;
   if (!thread || !info || info.targets.length === 0) return null;
   return (
     <LooksAfterSection
@@ -104,7 +104,7 @@ function LooksAfterSection(props: {
   const threadRow = (status: Status) => (
     <Row
       lead={<ThreadIcon thread={status.thread} />}
-      name={readCaptain(status.thread.tags) ? nameOf(status.thread.title) : status.thread.title}
+      name={readCaptain(status.thread) ? nameOf(status.thread.title) : status.thread.title}
       status={status}
       onClick={() => openThread(status.thread)}
     />
@@ -308,7 +308,7 @@ function Face({ info }: { info: CaptainInfo }) {
 /** A captain's face, the project's icon, or the sidebar's "..." for no project. */
 function ThreadIcon({ thread }: { thread: EnvironmentThreadShell }) {
   const project = useProject(scopeProjectRef(thread.environmentId, thread.projectId));
-  const captain = readCaptain(thread.tags);
+  const captain = readCaptain(thread);
   if (captain) return <Face info={captain} />;
   return project && !project.isScratch ? (
     <ProjectFavicon project={project} className="size-4 shrink-0" />

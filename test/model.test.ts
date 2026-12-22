@@ -20,24 +20,35 @@ const genai: CaptainInfo = {
 
 describe("tags", () => {
   test("round trip, within T3's limit", () => {
-    const tags = captainTags(genai);
+    const tags = captainTags(LAUNCHED, genai);
     expect(Math.max(...tags.map((tag) => tag.length))).toBeLessThanOrEqual(MAX_TAG);
-    expect(readCaptain(["mine", ...tags])).toEqual(genai);
+    expect(readCaptain({ id: LAUNCHED, tags: ["mine", ...tags] })).toEqual(genai);
   });
 
   test("a thread without the marker is not a captain", () => {
-    expect(readCaptain(undefined)).toBeNull();
-    expect(readCaptain(["captain:face=cat"])).toBeNull();
+    expect(readCaptain({ id: "a" })).toBeNull();
+    expect(readCaptain({ id: "a", tags: ["captain:face=cat"] })).toBeNull();
+  });
+
+  test("a fork or side chat of a captain is not one, until it is made one", () => {
+    const fork = { id: "fork", tags: captainTags("source", genai), lineage: { parentThreadId: "source" } };
+    expect(readCaptain(fork)).toBeNull();
+    expect(readCaptain({ ...fork, tags: ["captain:on"] })).toBeNull();
+    expect(tagChanges(fork, genai)).toEqual([
+      { tag: "captain:own=fork", tagged: true },
+      { tag: "captain:own=source", tagged: false },
+    ]);
+    expect(readCaptain({ ...fork, tags: captainTags("fork", genai) })).toEqual(genai);
   });
 
   test("unknown looks and tags fall back instead of failing", () => {
-    expect(readCaptain(["captain:on", "captain:face=dragon", "captain:t:broken", "captain:new=1"])).toEqual({
+    expect(readCaptain({ id: "a", tags: ["captain:on", "captain:face=dragon", "captain:t:broken", "captain:new=1"] })).toEqual({
       face: "bot", color: "indigo", job: "", targets: [],
     });
   });
 
   test("changes add first, then remove, and keep other tags", () => {
-    const before = ["mine", ...captainTags(genai)];
+    const before = { id: LAUNCHED, tags: ["mine", ...captainTags(LAUNCHED, genai)] };
     expect(tagChanges(before, { ...genai, color: "pink" })).toEqual([
       { tag: "captain:color=pink", tagged: true },
       { tag: "captain:color=violet", tagged: false },

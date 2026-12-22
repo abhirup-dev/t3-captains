@@ -123,7 +123,7 @@ function choicesOf(threads: ReadonlyArray<Thread>, chosen: ReadonlyArray<Target>
   const groups = new Map<string, { group: NonNullable<Thread["group"]>; count: number }>();
   const single: Choice[] = [];
   const open = threads.filter(
-    (thread) => thread.archivedAt === null && readCaptain(thread.tags) === null,
+    (thread) => thread.archivedAt === null && readCaptain(thread) === null,
   );
   for (const thread of open) {
     const { group } = thread;

@@ -87,7 +87,7 @@ export function useCaptainActions() {
     info: CaptainInfo | null,
   ) => {
     // One at a time, in the order the model gives: additions first.
-    for (const change of tagChanges(thread.tags, info)) {
+    for (const change of tagChanges(thread, info)) {
       const result = await setTag({
         environmentId: thread.environmentId,
         input: { threadId: thread.id, ...change },

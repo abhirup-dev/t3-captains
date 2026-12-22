@@ -3,6 +3,8 @@
  * use this file, so keep it free of imports.
  *
  *   captain:on              this thread is a captain
+ *   captain:own=<id>        the thread these tags were written for, as `shortId`. T3 copies tags to
+ *                           forks and side chats, and this tells a copy from the real one
  *   captain:face=cat        its pixel face
  *   captain:color=violet    its color
  *   captain:job=...         one line on what it does
@@ -34,6 +36,7 @@ export const titleOf = (name: string) => TITLE_PREFIX + nameOf(name);
 export const MAX_TAG = 64;
 
 const ON = "captain:on";
+const OWN = "captain:own=";
 const ALL = "captain:all";
 const FACE = "captain:face=";
 const COLOR = "captain:color=";
@@ -98,9 +101,19 @@ const last = (tags: ReadonlyArray<string>, prefix: string) =>
 const oneOf = <T extends string>(list: ReadonlyArray<T>, value: string | undefined, or: T): T =>
   list.find((item) => item === value) ?? or;
 
-/** Null when the thread is not a captain. Unknown captain tags are ignored. */
-export function readCaptain(tags: ReadonlyArray<string> | undefined): CaptainInfo | null {
+export interface TaggedThread {
+  readonly id: string;
+  readonly tags?: ReadonlyArray<string> | undefined;
+  readonly lineage?: { readonly parentThreadId?: string | null } | undefined;
+}
+
+/**
+ * Null when the thread is not a captain: a fork or side chat of one has its tags, but is not one
+ * until somebody makes it so. Unknown captain tags are ignored.
+ */
+export function readCaptain({ id, tags, lineage }: TaggedThread): CaptainInfo | null {
   if (!tags?.includes(ON)) return null;
+  if (lineage?.parentThreadId && !tags.includes(OWN + shortId(id))) return null;
   const targets: Target[] = [];
   for (const tag of tags) {
     if (tag === ALL) targets.push({ kind: "all" });
@@ -123,11 +136,12 @@ export function readCaptain(tags: ReadonlyArray<string> | undefined): CaptainInf
 export const cleanJob = (raw: string) =>
   raw.replace(/\s+/gu, " ").replace(/\p{Cc}/gu, "").trim().slice(0, MAX_JOB).trim();
 
-/** Every tag a captain with these settings carries. */
-export function captainTags(info: CaptainInfo): string[] {
+/** Every tag the captain on thread `id` carries with these settings. */
+export function captainTags(id: string, info: CaptainInfo): string[] {
   const job = cleanJob(info.job);
   return [
     ON,
+    OWN + shortId(id),
     FACE + info.face,
     COLOR + info.color,
     ...(job ? [JOB + job] : []),
@@ -145,11 +159,11 @@ export interface TagChange {
  * not ours are left alone. Additions come first, so a change that stops halfway loses nothing.
  */
 export function tagChanges(
-  tags: ReadonlyArray<string> | undefined,
+  { id, tags }: TaggedThread,
   next: CaptainInfo | null,
 ): TagChange[] {
   const have = (tags ?? []).filter((tag) => tag.startsWith(TAG_PREFIX));
-  const want = next ? captainTags(next) : [];
+  const want = next ? captainTags(id, next) : [];
   return [
     ...want.filter((tag) => !have.includes(tag)).map((tag) => ({ tag, tagged: true })),
     ...have.filter((tag) => !want.includes(tag)).map((tag) => ({ tag, tagged: false })),

@@ -64,7 +64,7 @@ class State {
     const t3 = new T3();
     const threads = await t3.threads();
     const captains = threads.flatMap((thread) => {
-      const info = readCaptain(thread.tags);
+      const info = readCaptain(thread);
       return info ? [{ ...thread, info }] : [];
     });
     return new State(t3, threads, captains);
@@ -141,12 +141,12 @@ class State {
   /** Threads a captain started land in its group. They are not captains, so they do not belong. */
   strays() {
     return this.threads.filter(
-      (thread) => thread.group?.id === CAPTAINS_GROUP.id && !readCaptain(thread.tags),
+      (thread) => thread.group?.id === CAPTAINS_GROUP.id && !readCaptain(thread),
     );
   }
 
   save(thread: ShellThread, info: CaptainInfo | null) {
-    return this.t3.setTags(thread.id, tagChanges(thread.tags, info));
+    return this.t3.setTags(thread.id, tagChanges(thread, info));
   }
 }
 
@@ -206,7 +206,7 @@ const COMMANDS: Record<string, Command> = {
           nameOf(captain.title),
           captain.info.job,
           captain.info.targets.length,
-          state.threads.filter((thread) => !readCaptain(thread.tags) && looksAfter(captain.info, state.place(thread))).length,
+          state.threads.filter((thread) => !readCaptain(thread) && looksAfter(captain.info, state.place(thread))).length,
         ])),
         ...(strays.length
           ? [table("misplaced", ["id", "title"], strays.map((thread) => [thread.id, thread.title]))]
@@ -359,7 +359,7 @@ const COMMANDS: Record<string, Command> = {
       if (!id) throw usage("--thread is required here", "t3-captains promote --thread <id>");
       const thread = state.threads.find((item) => item.id === id);
       if (!thread) throw new CliError(`no thread ${id} on this machine`, "Find ids with your t3_thread_list tool");
-      const old = readCaptain(thread.tags);
+      const old = readCaptain(thread);
       const used = new Set(state.captains.map((captain) => captain.info.face));
       const name = flags.name ?? nameOf(thread.title);
       await state.save(thread, {

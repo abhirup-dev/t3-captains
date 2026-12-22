@@ -24,6 +24,7 @@ export interface ShellThread {
   readonly projectId: string;
   readonly modelSelection?: { readonly instanceId: string; readonly model: string };
   readonly tags?: ReadonlyArray<string>;
+  readonly lineage?: { readonly parentThreadId?: string | null };
   readonly group?: { readonly id: string; readonly name: string } | null;
   readonly archivedAt?: string | null;
   readonly settledOverride?: string | null;
