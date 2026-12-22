@@ -26,8 +26,10 @@ import { type CaptainInfo, CAPTAINS_GROUP, nameOf, tagChanges, titleOf } from ".
 export interface NewCaptain {
   readonly name: string;
   readonly info: CaptainInfo;
-  /** What it is told first, on top of how captains work. */
+  /** Its job in the user's words. Can be empty. */
   readonly brief: string;
+  /** The groups and threads it takes over, one line each for its first message. */
+  readonly looksAfter: ReadonlyArray<string>;
   readonly environmentId: EnvironmentId;
   /** Null gives the captain a folder of its own. */
   readonly projectId: ProjectId | null;
@@ -37,13 +39,16 @@ export interface NewCaptain {
 
 const QUIET = { reportFailure: false } as const;
 
-const firstMessage = ({ name, info, brief }: NewCaptain) =>
+const firstMessage = ({ name, brief, looksAfter }: NewCaptain) =>
   [
-    `You are "${name}", one of my captains: a long-lived thread that looks after some of my other T3 Code threads.`,
-    brief || info.job ? `Your job: ${brief || info.job}` : null,
-    "Use the t3-captains skill. Run `t3-captains view` to see what you look after.",
-    "Read and summarise those threads freely. Ask me before you message, settle or change one. To start work, use `t3-captains spawn`.",
-    "For now, just say in two or three lines what you look after and what needs me.",
+    looksAfter.length > 0
+      ? `Follow the t3-captains skill. You are the captain "${name}".`
+      : `You are a captain, called "${name}".`,
+    brief ? `Your job: ${brief}` : null,
+    looksAfter.length > 0
+      ? `The user has asked you to take over:\n${looksAfter.map((line) => `- ${line}`).join("\n")}`
+      : null,
+    "Wait for further instructions.",
   ]
     .filter((line) => line !== null)
     .join("\n\n");

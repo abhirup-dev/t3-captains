@@ -36,7 +36,7 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Textarea } from "../ui/textarea";
-import type { Captain } from "./Captains";
+import { type Captain, describeTargets } from "./Captains";
 import { captainDefaultModel } from "./defaultModel";
 import {
   CAPTAINS_GROUP,
@@ -293,6 +293,7 @@ export function CaptainDialog(props: {
       name: cleanName,
       info,
       brief: brief.trim(),
+      looksAfter: describeTargets(targets, props.threads).map(({ line }) => line),
       environmentId,
       projectId: project?.id ?? null,
       modelSelection: selection,

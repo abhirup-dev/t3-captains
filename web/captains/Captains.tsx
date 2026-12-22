@@ -34,7 +34,7 @@ import { resolveThreadStatusPresentation, TopStatusIcon } from "../sidebar/Sideb
 import { ThreadHoverCardTrigger } from "../ThreadHoverCard";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { CaptainDialog } from "./CaptainDialog";
-import { type CaptainInfo, covers, nameOf, readCaptain } from "./model";
+import { type CaptainInfo, covers, nameOf, readCaptain, type Target } from "./model";
 import { type Mood, PixelAvatar } from "./PixelAvatar";
 import { LOOK_COLORS } from "./sprites";
 import { useCaptainActions } from "./useCaptainActions";
@@ -143,19 +143,24 @@ function LastWords({ thread }: { thread: Thread }) {
   );
 }
 
-/** Names of what a captain looks after, among the threads this app has loaded. */
-export function targetNames(info: CaptainInfo, threads: ReadonlyArray<Thread>): string[] {
-  return info.targets.flatMap((target) => {
-    if (target.kind === "all") return ["Everything"];
+/** What a captain looks after, among the threads this app has loaded. `line` is for the agent. */
+export function describeTargets(targets: ReadonlyArray<Target>, threads: ReadonlyArray<Thread>) {
+  return targets.flatMap((target) => {
+    if (target.kind === "all") return [{ name: "Everything", line: "every thread, also new ones" }];
     const thread = threads.find((candidate) => covers(target, candidate));
     if (!thread) return [];
-    return [target.kind === "group" ? thread.group!.name : thread.title];
+    const name = target.kind === "group" ? thread.group!.name : thread.title;
+    const where =
+      target.kind === "group"
+        ? `id ${target.id}`
+        : `id ${thread.id}, environment ${thread.environmentId}`;
+    return [{ name, line: `${target.kind} "${name}" (${where})` }];
   });
 }
 
 function CaptainCard(props: { ranked: RankedCaptain; threads: ReadonlyArray<Thread> }) {
   const { captain, badge } = props.ranked;
-  const names = targetNames(captain.info, props.threads);
+  const names = describeTargets(captain.info.targets, props.threads).map(({ name }) => name);
   return (
     <div className="flex w-64 min-w-0 flex-col gap-2.5 px-1 py-2 text-xs">
       <div className="flex items-center gap-3">
