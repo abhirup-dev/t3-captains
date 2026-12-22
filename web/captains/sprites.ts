@@ -1,7 +1,7 @@
 import type { ProjectIconColor } from "@t3tools/contracts";
 
 interface Sprite {
-  /** The Lucide icon stored on the captain's group: other clients draw that icon. */
+  /** The face's name, as stored in the captain's tags. */
   readonly icon: string;
   readonly label: string;
   /** 14 cells wide. "#" is body, "o" is an eye. */
@@ -349,6 +349,26 @@ export const SPRITES: ReadonlyArray<Sprite> = [
       ".############.",
       "...##....##...",
       "..###....###..",
+    ],
+  },
+  // Ours, not from Captains.
+  {
+    icon: "glasses",
+    label: "Glasses",
+    rows: [
+      "..............",
+      "..............",
+      "..............",
+      "######..######",
+      "##############",
+      "#oooo####oooo#",
+      "#oooo#..#oooo#",
+      "#oooo#..#oooo#",
+      "#oooo#..#oooo#",
+      "##oo##..##oo##",
+      ".####....####.",
+      "..............",
+      "..............",
     ],
   },
 ];

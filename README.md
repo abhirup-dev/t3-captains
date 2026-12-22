@@ -38,4 +38,4 @@ bun test && bunx tsc --noEmit
 
 ## Credits
 
-The pixel faces (also the project icon, `icon.svg`), their motion and the dialog layout come from [Captains](https://github.com/SoulSniper-V2/captains) (MIT, see `web/captains/LICENSE`).
+The pixel faces except the glasses (also the project icon, `icon.svg`), their motion and the dialog layout come from [Captains](https://github.com/SoulSniper-V2/captains) (MIT, see `web/captains/LICENSE`).

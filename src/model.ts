@@ -46,7 +46,7 @@ export const MAX_JOB = MAX_TAG - JOB.length;
 export const FACES = [
   "hard-hat", "video", "package", "clapperboard", "megaphone", "graduation-cap", "handshake",
   "compass", "bot", "ghost", "cat", "rocket", "flask-conical", "mail", "shield", "bug", "coffee",
-  "chart-column",
+  "chart-column", "glasses",
 ] as const;
 export type Face = (typeof FACES)[number];
 
