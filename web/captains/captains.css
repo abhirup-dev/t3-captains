@@ -60,6 +60,28 @@
   animation: none;
 }
 
+/* The dithered planet behind the conversation, from the Moonlight theme of Captains. The middle is
+ * dimmed so the text stays easy to read. */
+.dark [data-workspace-area="conversation"] {
+  --planet-shade: color-mix(in srgb, var(--background) 86%, transparent);
+  --planet-left: 360px;
+  background:
+    linear-gradient(
+      to right,
+      transparent calc(50% - var(--planet-left) - 90px),
+      var(--planet-shade) calc(50% - var(--planet-left)),
+      var(--planet-shade) calc(50% + 360px),
+      transparent calc(50% + 450px)
+    ),
+    url("./planet.png") center bottom -150px / 2560px auto no-repeat,
+    var(--background);
+}
+
+/* A theme may draw a project board on the new-thread page, which reaches further left. */
+.dark:has([data-draft-project-trigger]) [data-workspace-area="conversation"] {
+  --planet-left: 640px;
+}
+
 @keyframes captain-blink {
   0%,
   95%,

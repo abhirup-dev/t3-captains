@@ -32,6 +32,10 @@ After a T3 Code update: check out the new version's tag in `~/t3code-captains`, 
 
 The bar on top shows its face, a "Captain" label and one line: the step, goal or request it is on, or its job while it is idle. Renaming there keeps the `CAPTN:` prefix.
 
+## When a captain runs out of work
+
+Settle or snooze the last thread or group a captain looks after, and a pop-up offers to do the same to the captain. A snoozed captain wakes when those threads do. It only asks after your own clicks, not when an agent settles something.
+
 ## Right-click a captain
 
 You get T3's own thread menu, with "Edit and assign…" and "Turn back into a thread" on top. A few actions go a little further for captains:
@@ -51,4 +55,4 @@ bun test && bunx tsc --noEmit
 
 ## Credits
 
-The pixel faces except the glasses (also the project icon, `icon.svg`), their motion and the dialog layout come from [Captains](https://github.com/SoulSniper-V2/captains) (MIT, see `web/captains/LICENSE`).
+The pixel faces except the glasses (also the project icon, `icon.svg`), their motion, the dialog layout and the planet behind the conversation (dark mode only) come from [Captains](https://github.com/SoulSniper-V2/captains) (MIT, see `web/captains/LICENSE`).
