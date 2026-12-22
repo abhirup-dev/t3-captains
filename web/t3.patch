@@ -1904,6 +1904,67 @@ index 89aab9d5..f4239fb0 100644
    { id: "environment", group: "workspace", label: msg("Environment") },
    { id: "workspace", group: "workspace", label: msg("Local checkout or worktree") },
    { id: "openIn", group: "workspace", label: msg("Open in editor") },
+diff --git a/apps/web/src/components/sidebar/SidebarListMarkers.tsx b/apps/web/src/components/sidebar/SidebarListMarkers.tsx
+index 7edcf34f..d9ac41f3 100644
+--- a/apps/web/src/components/sidebar/SidebarListMarkers.tsx
++++ b/apps/web/src/components/sidebar/SidebarListMarkers.tsx
+@@ -1,4 +1,3 @@
+-import { CollapsibleSectionHeader } from "../ui/collapsible-section-header";
+ import { useSortable } from "@dnd-kit/sortable";
+ import { CSS } from "@dnd-kit/utilities";
+ import { type ReactNode, useLayoutEffect } from "react";
+@@ -110,6 +109,13 @@ export function SidebarDragBoundary(props: {
+   );
+ }
+ 
++/** Each shelf has its own color, so a glance tells them apart. Settled is over and stays gray. */
++const SHELF_COLORS = {
++  working: "text-info-foreground",
++  snoozed: "text-warning-foreground",
++  settled: "text-sidebar-muted-foreground hover:text-sidebar-foreground",
++} as const;
++
+ export function SidebarSectionHeader(props: {
+   marker: "working-header" | "snoozed-header" | "settled-header";
+   label: string;
+@@ -132,16 +138,30 @@ export function SidebarSectionHeader(props: {
+       data-testid={`sidebar-${props.marker}`}
+       className={cn("relative mx-0.5 h-8", props.className)}
+     >
+-      <CollapsibleSectionHeader
++      <button
++        type="button"
+         data-sidebar-row={`shelf:${shelf}`}
+-        onClick={props.toggle.onToggle}
+-        expanded={props.toggle.expanded}
+-        tone={props.isDropTarget ? "accent" : props.dragging ? "emphasized" : "muted"}
+         data-testid={`sidebar-${shelf}-shelf-toggle`}
+-        accessory={<span className="font-normal tabular-nums">{props.count}</span>}
++        aria-expanded={props.toggle.expanded}
++        onClick={props.toggle.onToggle}
++        className={cn(
++          "group/shelf flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",
++          props.isDropTarget
++            ? "text-primary"
++            : props.dragging
++              ? "text-sidebar-foreground/80"
++              : SHELF_COLORS[shelf],
++        )}
+       >
+-        {props.label}
+-      </CollapsibleSectionHeader>
++        <span className="min-w-0 truncate font-semibold uppercase tracking-widest opacity-80 group-hover/shelf:opacity-100">
++          {props.label}
++        </span>
++        <span
++          aria-hidden
++          className="h-px min-w-2 flex-1 bg-linear-to-r from-current/60 to-sidebar-border"
++        />
++        <span className="shrink-0 text-secondary-label tabular-nums">{props.count}</span>
++      </button>
+     </SortableSidebarMarker>
+   );
+ }
 diff --git a/apps/web/src/components/sidebar/SidebarThreadGroup.tsx b/apps/web/src/components/sidebar/SidebarThreadGroup.tsx
 index 3eedd6dc..49e448a7 100644
 --- a/apps/web/src/components/sidebar/SidebarThreadGroup.tsx
