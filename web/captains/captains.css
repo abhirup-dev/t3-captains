@@ -60,19 +60,14 @@
   animation: none;
 }
 
-/* The dithered planet behind the conversation, from the Moonlight theme of Captains: bright on the
- * new-thread page, evenly dimmed once there is a thread to read. */
+/* The dithered planet behind the conversation, from the Moonlight theme of Captains, evenly
+ * dimmed so the text stays easy to read. */
 .dark [data-workspace-area="conversation"] {
   --planet-shade: color-mix(in srgb, var(--background) 86%, transparent);
   background:
     linear-gradient(var(--planet-shade), var(--planet-shade)),
     url("./planet.png") center bottom -150px / 2560px auto no-repeat,
     var(--background);
-}
-
-.dark:has([data-draft-project-trigger])
-  [data-workspace-area="conversation"]:not(:has([data-timeline-row-kind])) {
-  --planet-shade: transparent;
 }
 
 @keyframes captain-blink {
