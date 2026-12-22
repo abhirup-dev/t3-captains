@@ -1,6 +1,6 @@
 /*
- * An idle or working captain stays put and shows what it does with two slow pictures (poses.ts), or
- * just blinks. Only one that needs you moves about, each in its own way.
+ * An idle captain is one still picture and a working one two slow ones (poses.ts); faces without
+ * poses just blink. Only one that needs you moves about, each in its own way.
  */
 .captain-eyes {
   transform-box: fill-box;

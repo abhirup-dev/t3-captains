@@ -16,17 +16,6 @@ export interface Pose {
 const change = (picture: Picture, rows: Readonly<Record<number, string>>): Picture =>
   picture.map((row, index) => rows[index] ?? row);
 
-/** The nap picture, and the same with its "Z" shrunk to a dot. */
-const nap = (picture: Picture): Pose => ({
-  frames: [
-    picture,
-    picture.map((row, index) =>
-      index > 3 ? row : index === 3 ? row.replace("gggg", "g") : row.replaceAll("g", "."),
-    ),
-  ],
-  seconds: 4,
-});
-
 /*
  * The outline alone should tell the mood: asleep under a "Z" when idle, at its job when working, wild
  * when it needs you. Fire is only for a captain that needs you. For the letters, see PAINT in PixelAvatar.tsx.
@@ -243,7 +232,7 @@ const hatPanic: Picture = [
 /** Faces that act. The others blink, and jump when they need you. */
 export const POSES: Partial<Record<Face, Readonly<Record<Mood, Pose>>>> = {
   ghost: {
-    awake: nap(ghostNap),
+    awake: { frames: [ghostNap] },
     working: {
       frames: [ghostDesk, change(ghostDesk, { 9: "####op##op####", 12: "##gggggggggg##" })],
       seconds: 2,
@@ -269,7 +258,7 @@ export const POSES: Partial<Record<Face, Readonly<Record<Mood, Pose>>>> = {
     },
   },
   rocket: {
-    awake: nap(rocketPad),
+    awake: { frames: [rocketPad] },
     working: {
       frames: [
         rocketCruise,
@@ -301,7 +290,7 @@ export const POSES: Partial<Record<Face, Readonly<Record<Mood, Pose>>>> = {
     },
   },
   glasses: {
-    awake: nap(glassesNap),
+    awake: { frames: [glassesNap] },
     working: {
       frames: [glassesRead, change(glassesRead, { 8: "#oopp#..#oopp#", 9: "#oopp#..#oopp#" })],
       seconds: 2.4,
@@ -322,7 +311,7 @@ export const POSES: Partial<Record<Face, Readonly<Record<Mood, Pose>>>> = {
     },
   },
   "hard-hat": {
-    awake: nap(hatNap),
+    awake: { frames: [hatNap] },
     working: {
       frames: [
         hatHammer,
