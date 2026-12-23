@@ -36,6 +36,8 @@ The bar on top shows its face, a "Captain" label and one line: the step, goal or
 
 A captain of a whole group shows on its heading, not on every thread. The group's rail takes its color, or the first one's if there are several. A theme that draws its own rail can use `--captain-rail` and `--captain-rail-dot`.
 
+A folded group, with or without a captain, also shows the icons of up to three projects in it, most used first. Point at them for all the names.
+
 ## When a captain runs out of work
 
 Settle or snooze the last thread or group a captain looks after, and a pop-up offers to do the same to the captain. A snoozed captain wakes when those threads do. It only asks after your own clicks, not when an agent settles something.

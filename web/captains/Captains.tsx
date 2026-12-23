@@ -436,7 +436,7 @@ export function CaptainPanel(props: {
 
 // ---- pill
 
-/** The same captains, small, in the search row. Takes you back to the panel. */
+/** The same captains, small, in the search row. Their poses alone tell how they are. Takes you back to the panel. */
 export function CaptainPill(props: {
   readonly captains: ReadonlyArray<Captain>;
   readonly onClick: () => void;
@@ -449,17 +449,15 @@ export function CaptainPill(props: {
       aria-label="Back to captains"
       data-captains-pill
       onClick={props.onClick}
-      className="flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-sidebar-row-hover px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex h-7 shrink-0 cursor-pointer items-center gap-2 rounded-full px-2 outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-ring"
     >
       {shown.map(({ captain, badge, mood }) => (
-        <span key={captain.key} className="relative">
-          <PixelAvatar
-            look={lookOf(captain.info)}
-            mood={mood}
-            className={cn("size-4.5", !badge && "opacity-55")}
-          />
-          <Badge badge={badge} className="-end-1 -bottom-1 size-3" />
-        </span>
+        <PixelAvatar
+          key={captain.key}
+          look={lookOf(captain.info)}
+          mood={mood}
+          className={cn("size-5", !badge && "opacity-55")}
+        />
       ))}
     </button>
   );
