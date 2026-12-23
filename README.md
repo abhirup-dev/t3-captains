@@ -6,16 +6,13 @@ Captains are long-lived T3 Code threads that look after your thread groups and t
 - **Sidebar** (`web/`): T3 Code's own sidebar plus a captains panel, a pill in the search row, faces beside what each captain looks after, and two movable lists in the thread details card: what a captain looks after, and who looks after a thread.
 - **Skills** live in [skills](skills). Track with `skillshare install abhirup-dev/t3-captains --track`, then `skillshare sync`. Install the CLI separately as below. Command discovery depends on the host.
 
-### FirstMate adaptations
+### Captain commands
 
-[FirstMate](https://github.com/kunchenguid/firstmate) command sources are preserved as inert Markdown in [vendor/firstmate](vendor/firstmate), pinned by REVISION under the included MIT license. Only the T3 adaptations are registered.
+- `/ahoy` catches you up. `/bearings` reviews the whole project. The CLI snapshot covers local workers.
+- `/quiet` skips routine updates. `/afk` defers nonurgent decisions. Neither starts a background service.
+- `/stow` saves a handoff. Mode and handoff live under `$XDG_STATE_HOME/t3-captains` (default `~/.local/state/t3-captains`), keyed by environment and captain.
 
-- /bearings and /ahoy use `t3-captains bearings [captain] [--since ISO-time]` and T3 thread reads. The snapshot includes local workers only and marks changed rows without hiding old decisions.
-- /quiet and /afk use `t3-captains mode normal|quiet|afk`. The captain applies this preference on its next turn. No background service, permission changes or automatic wake.
-- /stow replaces a local checkpoint using `t3-captains stow -` with stdin. Mode and checkpoint live under `$XDG_STATE_HOME/t3-captains` (default `~/.local/state/t3-captains`), keyed by environment and captain.
-- /lavish-url uses an existing Crit installation. /updatefirstmate reviews upstream changes for a manual port. Neither installs FirstMate.
-
-Everything is stored as tags on the captain's own thread (see `src/model.ts`). Stock T3 Code and the phone app show captains as one pinned group, "Captains", with titles like `CAPTN: genai`.
+Ownership and appearance are stored as tags on the captain's own thread (see `src/model.ts`). Stock T3 Code and the phone app show captains as one pinned group, "Captains", with titles like `CAPTN: genai`.
 
 ## Install the CLI
 
@@ -71,3 +68,5 @@ bun test && bunx tsc --noEmit
 ## Credits
 
 The pixel faces except the glasses (also the project icon, `icon.svg`), their motion, the dialog layout and the planet behind the conversation (dark mode only) come from [Captains](https://github.com/SoulSniper-V2/captains) (MIT, see `web/captains/LICENSE`).
+
+The captain commands draw on [FirstMate](https://github.com/kunchenguid/firstmate) ([MIT licence](licenses/FirstMate.txt)).
