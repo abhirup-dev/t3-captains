@@ -24,7 +24,14 @@ import { ProjectFavicon } from "../ProjectFavicon";
 import { TopStatusIcon } from "../sidebar/SidebarThreadRow";
 import { Button } from "../ui/button";
 import { byUrgency, captainsOf, NEEDS_YOU_RANK, threadStatusOf } from "./Captains";
-import { type CaptainInfo, covers, looksAfter, nameOf, readCaptain } from "./model";
+import {
+  type CaptainInfo,
+  covers,
+  looksAfter,
+  looksAfterGroupOf,
+  nameOf,
+  readCaptain,
+} from "./model";
 import { PixelAvatar } from "./PixelAvatar";
 
 type Status = ReturnType<typeof threadStatusOf>;
@@ -75,7 +82,12 @@ function LooksAfterSection(props: {
         .map((status) => ({ group: null, members: [status], top: status }))
     : info.targets
         .flatMap((target) => {
-          const members = statuses.filter(({ thread }) => covers(target, thread));
+          const members = statuses.filter(
+            ({ thread }) =>
+              covers(target, thread) &&
+              // Its group's row already holds it.
+              (target.kind === "group" || !looksAfterGroupOf(info, thread)),
+          );
           const top = members[0];
           if (!top) return [];
           return [{ group: target.kind === "group" ? top.thread.group! : null, members, top }];

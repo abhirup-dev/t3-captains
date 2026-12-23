@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
-  type CaptainInfo, captainTags, cleanJob, looksAfter, MAX_JOB, MAX_TAG, nameOf, readCaptain,
+  type CaptainInfo, captainTags, cleanJob, looksAfter, looksAfterGroupOf, MAX_JOB, MAX_TAG, nameOf, readCaptain,
   shortId, tagChanges, threadTarget, titleOf,
 } from "../src/model";
 
@@ -87,4 +87,12 @@ test("titles carry the prefix once", () => {
   expect(titleOf("captn:genai")).toBe("CAPTN: genai");
   expect(nameOf("CAPTN: genai")).toBe("genai");
   expect(nameOf("Captain planning")).toBe("Captain planning");
+});
+
+test("a group stands for its threads, until one leaves it", () => {
+  const group = "2a5f744f-89b2-45c0-b3ac-84b9f808f0b6";
+  expect(looksAfterGroupOf(genai, thread(LAUNCHED, group))).toBe(true);
+  expect(looksAfterGroupOf(genai, thread(LAUNCHED))).toBe(false);
+  expect(looksAfter(genai, thread(LAUNCHED))).toBe(true);
+  expect(looksAfterGroupOf({ ...genai, targets: [threadTarget(thread(LAUNCHED))] }, thread(LAUNCHED, group))).toBe(false);
 });

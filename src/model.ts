@@ -184,3 +184,7 @@ export const covers = (target: Target, thread: ThreadPlace): boolean =>
 
 export const looksAfter = (info: CaptainInfo, thread: ThreadPlace): boolean =>
   info.targets.some((target) => covers(target, thread));
+
+/** Through the thread's group: the group stands for the thread, even if it is also assigned itself. */
+export const looksAfterGroupOf = (info: CaptainInfo, thread: ThreadPlace): boolean =>
+  info.targets.some((target) => target.kind === "group" && covers(target, thread));

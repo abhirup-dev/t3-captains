@@ -45,6 +45,7 @@ import {
   CAPTAINS_GROUP,
   covers,
   nameOf,
+  looksAfterGroupOf,
   readCaptain,
   type Target,
 } from "./model";
@@ -500,18 +501,19 @@ export function CaptainFacesProvider(props: {
 export function CaptainFaces(props: {
   readonly groupId?: string;
   readonly thread?: Thread;
-  /** The row sits under its group's heading, which already shows the group's captains. */
+  /** The row sits under its group's heading. A captain of the group shows there, not here too. */
   readonly underHeading?: boolean;
 }) {
   const { entries, open } = use(FacesContext);
   const { groupId, thread, underHeading } = props;
-  const mine = entries.filter(({ info }) =>
-    info.targets.some((target) =>
+  const mine = entries.filter(({ info }) => {
+    if (underHeading && thread && looksAfterGroupOf(info, thread)) return false;
+    return info.targets.some((target) =>
       target.kind === "group"
-        ? target.id === (underHeading ? undefined : (groupId ?? thread?.group?.id))
+        ? target.id === (groupId ?? thread?.group?.id)
         : target.kind === "thread" && thread !== undefined && covers(target, thread),
-    ),
-  );
+    );
+  });
   if (mine.length === 0) return null;
   return (
     <span className="flex shrink-0 items-center gap-0.5">

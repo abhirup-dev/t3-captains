@@ -41,6 +41,11 @@
     animation: captain-rattle 0.6s step-end infinite;
   }
 
+  svg[data-move="teeter"] {
+    transform-origin: 50% 100%;
+    animation: captain-teeter 1s step-end infinite;
+  }
+
   .captain-frame {
     animation: captain-frame var(--captain-frame) step-end infinite;
   }
@@ -268,5 +273,30 @@
 @keyframes captain-glow {
   50% {
     opacity: 0.45;
+  }
+}
+
+@keyframes captain-teeter {
+  0%,
+  50% {
+    transform: none;
+  }
+
+  10%,
+  36% {
+    transform: rotate(-8deg);
+  }
+
+  20% {
+    transform: translateY(-7.14%) rotate(-15deg);
+  }
+
+  60%,
+  86% {
+    transform: rotate(8deg);
+  }
+
+  70% {
+    transform: translateY(-7.14%) rotate(15deg);
   }
 }

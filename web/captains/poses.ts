@@ -9,7 +9,7 @@ export interface Pose {
   /** How long both pictures take together. */
   readonly seconds?: number;
   /** How the whole face moves. Only for a captain that needs you. */
-  readonly move?: "swim" | "launch" | "fidget" | "jump" | "pounce" | "rattle";
+  readonly move?: "swim" | "launch" | "fidget" | "jump" | "pounce" | "rattle" | "teeter";
 }
 
 /** Swaps rows of a picture, by row number. */
@@ -340,6 +340,59 @@ const mugBoil: Picture = [
   "..#######.....",
 ];
 
+// ---- flask: lies on its side, takes drops from a pipette and bubbles, blows its cork
+
+const flaskNap: Picture = [
+  "..........gggg",
+  "............g.",
+  "...........g..",
+  "..........gggg",
+  "",
+  "........####..",
+  "#.....######..",
+  "############..",
+  "....########..",
+  "c...#dd#dd##..",
+  "############..",
+  "#.....######..",
+  "c.......####..",
+  "ccc.......##..",
+];
+
+const flaskDrip: Picture = [
+  "......gg......",
+  "......gg......",
+  "......c.......",
+  "....######....",
+  ".....#..#.....",
+  ".....#..#.....",
+  "....##..##....",
+  "...##....##...",
+  "..##########..",
+  ".##op####po##.",
+  ".##oo#cc#oo##.",
+  "##############",
+  "####c#########",
+  ".############.",
+];
+
+const flaskPop: Picture = [
+  ".c....nn...c..",
+  "...c..nn..c...",
+  ".c..cccc....c.",
+  "...cccccccc...",
+  "..cc.####.cc..",
+  "..c.##cc##.c..",
+  "....######....",
+  "..##########..",
+  ".##ooo##ooo##.",
+  ".##opo##opo##.",
+  "###ooo##ooo###",
+  "######dd######",
+  "######dd######",
+  ".############.",
+];
+
 /** Faces that act. The others blink, and jump when they need you. */
 export const POSES: Partial<Record<Face, Readonly<Record<Mood, Pose>>>> = {
   ghost: {
@@ -513,6 +566,40 @@ export const POSES: Partial<Record<Face, Readonly<Record<Mood, Pose>>>> = {
       ],
       seconds: 0.3,
       move: "rattle",
+    },
+  },
+  "flask-conical": {
+    awake: nap(flaskNap),
+    working: {
+      frames: [
+        flaskDrip,
+        change(flaskDrip, {
+          2: "",
+          6: "....##c.##....",
+          7: "...##..c.##...",
+          9: ".##oo####oo##.",
+          10: ".##op####po##.",
+          11: "######c#######",
+          12: "########c#####",
+        }),
+      ],
+      seconds: 1.6,
+    },
+    attention: {
+      frames: [
+        flaskPop,
+        change(flaskPop, {
+          0: "c..c..nn..c..c",
+          1: "..c.cccccc.c..",
+          2: "c.cccccccccc.c",
+          3: ".cc..cccc..cc.",
+          4: ".c..######..c.",
+          5: "....##cc##....",
+          11: "#####dddd#####",
+        }),
+      ],
+      seconds: 0.36,
+      move: "teeter",
     },
   },
 };
