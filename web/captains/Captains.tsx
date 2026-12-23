@@ -358,7 +358,7 @@ export function CaptainPanel(props: {
                   onContextMenu={(event) => openMenu(event, captain)}
                   style={{ "--captain-hue": LOOK_COLORS[captain.info.color] } as CSSProperties}
                   className={cn(
-                    "relative flex min-w-0 cursor-pointer flex-col items-center gap-1 overflow-hidden rounded-xl pt-2 pb-1.5 outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                    "relative flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-xl pt-2 pb-1.5 outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                     isActive && "bg-sidebar-row-hover",
                   )}
                 />
@@ -368,7 +368,8 @@ export function CaptainPanel(props: {
                 <span
                   aria-hidden
                   className={cn(
-                    "pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,color-mix(in_srgb,var(--captain-hue)_30%,transparent),transparent_68%)]",
+                    // Around the middle of the face, and gone before its own edge, so nothing cuts it off.
+                    "pointer-events-none absolute top-6.5 left-1/2 size-17 -translate-1/2 bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--captain-hue)_32%,transparent),color-mix(in_srgb,var(--captain-hue)_16%,transparent)_48%,color-mix(in_srgb,var(--captain-hue)_4%,transparent)_78%,transparent)]",
                     mood === "working" && "captain-glow",
                   )}
                 />
