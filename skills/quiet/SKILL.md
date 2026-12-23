@@ -1,8 +1,7 @@
 ---
 name: quiet
-description: Use /quiet to suppress routine updates in a T3 captain thread.
-user-invocable: true
+description: Use when muting or resuming routine updates in a T3 captain thread.
 ---
 
-Run `t3-captains mode quiet` or `t3-captains mode normal` to resume.
+Set `t3-captains mode quiet`. Resume with `t3-captains mode normal`.
 Stay quiet across messages until explicitly changed. Surface decisions and urgent risks.

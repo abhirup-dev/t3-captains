@@ -1,7 +1,6 @@
 ---
 name: bearings
-description: Use /bearings to review project status in a T3 captain thread.
-user-invocable: true
+description: Use when reviewing project status in a T3 captain thread.
 ---
 
 Run `t3-captains bearings [captain]`. Verify local results against worker messages and check remote assignments separately.

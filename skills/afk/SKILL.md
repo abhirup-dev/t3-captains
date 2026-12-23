@@ -1,9 +1,8 @@
 ---
 name: afk
-description: Use /afk to set or end away mode in a T3 captain thread.
-user-invocable: true
+description: Use when entering or leaving away mode in a T3 captain thread.
 ---
 
-Run `t3-captains mode afk` without waiting. Stow any new limits or stop conditions.
+Run `t3-captains mode afk` without waiting. Save new limits or stop conditions in the handoff.
 Continue approved work on callbacks. Hold uncertain actions for the user.
 On their next direct message, resume normal mode unless requested otherwise. Recap outcomes, holds and decisions.

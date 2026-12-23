@@ -8,6 +8,8 @@ Captains are long-lived T3 Code threads that look after your thread groups and t
 
 ### Captain commands
 
+Each skill has its own `skills/<name>/SKILL.md`. Invoke it as `/ahoy` in Claude Code, `$ahoy` in Codex or `/skill:ahoy` in Pi. T3 menus depend on the provider.
+
 - `/ahoy` catches you up. `/bearings` reviews the whole project. The CLI snapshot covers local workers.
 - `/quiet` skips routine updates. `/afk` defers nonurgent decisions. Neither starts a background service.
 - `/stow` saves a handoff. Mode and handoff live under `$XDG_STATE_HOME/t3-captains` (default `~/.local/state/t3-captains`), keyed by environment and captain.
