@@ -36,7 +36,7 @@ The bar on top shows its face, a "Captain" label and one line: the step, goal or
 
 A captain of a whole group shows on its heading, not on every thread. The group's rail takes its color, or the first one's if there are several. A theme that draws its own rail can use `--captain-rail` and `--captain-rail-dot`.
 
-A folded group, with or without a captain, also shows the icons of up to three projects in it, most used first. Point at them for all the names.
+A folded group, with or without a captain, also shows the icons of up to three projects in it before its name, most used first. A group with its own icon keeps just that. Point at them for all the names.
 
 ## When a captain runs out of work
 

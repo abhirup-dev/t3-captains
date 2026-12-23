@@ -1983,7 +1983,7 @@ index 7edcf34f..d9ac41f3 100644
    );
  }
 diff --git a/apps/web/src/components/sidebar/SidebarThreadGroup.tsx b/apps/web/src/components/sidebar/SidebarThreadGroup.tsx
-index 3eedd6dc..d06e418c 100644
+index 3eedd6dc..7f7b7a08 100644
 --- a/apps/web/src/components/sidebar/SidebarThreadGroup.tsx
 +++ b/apps/web/src/components/sidebar/SidebarThreadGroup.tsx
 @@ -1,9 +1,6 @@
@@ -2049,11 +2049,23 @@ index 3eedd6dc..d06e418c 100644
    const { listeners, node, setNodeRef, transform, transition, isDragging } = useSortable({
      id,
      disabled: props.draggable ? SIDEBAR_SORTABLE_DRAG_ENABLED : SIDEBAR_SORTABLE_DRAG_DISABLED,
-@@ -420,19 +417,14 @@ export function SidebarThreadGroup(props: {
+@@ -400,7 +397,11 @@ export function SidebarThreadGroup(props: {
+         <ChevronDownIcon
+           className={cn("size-3 shrink-0 text-icon-muted", collapsed && "-rotate-90")}
+         />
+-        {group.icon ? <ThreadGroupIcon icon={group.icon} className="size-4 shrink-0" /> : null}
++        {group.icon ? (
++          <ThreadGroupIcon icon={group.icon} className="size-4 shrink-0" />
++        ) : collapsed ? (
++          <GroupProjects members={members} lookups={props.projectLookups} />
++        ) : null}
+         <SharedTooltipTrigger
+           render={
+             <span
+@@ -420,19 +421,13 @@ export function SidebarThreadGroup(props: {
          >
            {group.name}
          </SharedTooltipTrigger>
-+        {collapsed ? <GroupProjects members={members} lookups={props.projectLookups} /> : null}
 +        <CaptainFaces groupId={group.id} />
          {sharedWake ? (
            <span className="flex shrink-0 items-center gap-1 text-xs font-normal text-info-foreground">
