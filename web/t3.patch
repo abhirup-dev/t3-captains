@@ -1978,7 +1978,7 @@ index 7edcf34f..d9ac41f3 100644
    );
  }
 diff --git a/apps/web/src/components/sidebar/SidebarThreadGroup.tsx b/apps/web/src/components/sidebar/SidebarThreadGroup.tsx
-index 3eedd6dc..49e448a7 100644
+index 3eedd6dc..c510bfb3 100644
 --- a/apps/web/src/components/sidebar/SidebarThreadGroup.tsx
 +++ b/apps/web/src/components/sidebar/SidebarThreadGroup.tsx
 @@ -1,9 +1,6 @@
@@ -1996,7 +1996,7 @@ index 3eedd6dc..49e448a7 100644
  } from "lucide-react";
  import { cn } from "~/lib/utils";
  import { textDirection } from "~/textDirection";
-+import { CaptainFaces } from "../captains/Captains";
++import { CaptainFaces, CaptainGroupLine } from "../captains/Captains";
  import { ThreadGroupIcon } from "../ProjectFavicon";
  import { projectIconTintClassName } from "../../projectIconColors";
  import {
@@ -2035,7 +2035,15 @@ index 3eedd6dc..49e448a7 100644
    const { listeners, node, setNodeRef, transform, transition, isDragging } = useSortable({
      id,
      disabled: props.draggable ? SIDEBAR_SORTABLE_DRAG_ENABLED : SIDEBAR_SORTABLE_DRAG_DISABLED,
-@@ -420,19 +415,13 @@ export function SidebarThreadGroup(props: {
+@@ -381,6 +376,7 @@ export function SidebarThreadGroup(props: {
+         setMenuOpen(true);
+       }}
+     >
++      <CaptainGroupLine groupId={group.id} />
+       <button
+         type="button"
+         data-sidebar-row={id}
+@@ -420,19 +416,13 @@ export function SidebarThreadGroup(props: {
          >
            {group.name}
          </SharedTooltipTrigger>
@@ -2086,18 +2094,26 @@ index 675cef46..7b078c25 100644
          {hasProjects ? projectScope : null}
          <SidebarHeaderIconButton
 diff --git a/apps/web/src/components/sidebar/SidebarThreadRow.tsx b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
-index ed3a4eb7..19104583 100644
+index ed3a4eb7..5838b476 100644
 --- a/apps/web/src/components/sidebar/SidebarThreadRow.tsx
 +++ b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
 @@ -159,6 +159,7 @@ import {
    SidebarThreadHostPressureIcon,
    SidebarThreadHostPressureLine,
  } from "./SidebarThreadHostPressure";
-+import { CaptainFaces } from "../captains/Captains";
++import { CaptainFaces, useGroupAccent } from "../captains/Captains";
  import { MiddleTruncate } from "../ui/middle-truncate";
  import {
    resolveSidebarRowLines,
-@@ -1730,6 +1731,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1557,6 +1558,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+       className="size-3.5 shrink-0 text-icon-muted"
+     />
+   );
++  const groupAccent = useGroupAccent(thread.group?.id);
+   // Components are created here rather than in itemNode, where the compiler cannot cache them:
+   // a fresh element would re-render each one whenever the row does.
+   const projectFavicon = props.project ? (
+@@ -1730,6 +1732,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
          return (
            <>
              {title}
@@ -2105,7 +2121,16 @@ index ed3a4eb7..19104583 100644
              {isRegeneratingTitle ? (
                <span role="status" className="sr-only">
                  <T>Regenerating title</T>
-@@ -2002,6 +2004,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1928,6 +1931,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+           // translucent lines add up there. It ends at the row surface.
+           <span
+             aria-hidden
++            data-captain-rail={groupAccent ? "" : undefined}
++            style={groupAccent}
+             className={cn(
+               "pointer-events-none absolute start-3 -top-px bottom-0 w-2",
+               "text-sidebar-foreground",
+@@ -2002,6 +2007,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
              {outline ? projectFavicon : null}
              {draftIndicator}
              {title}

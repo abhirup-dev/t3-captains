@@ -32,6 +32,10 @@ After a T3 Code update: check out the new version's tag in `~/t3code-captains`, 
 
 The bar on top shows its face, a "Captain" label and one line: the step, goal or request it is on, or its job while it is idle. Renaming there keeps the `CAPTN:` prefix.
 
+## Groups with a captain
+
+A captain of a whole group shows on its heading, not on every thread. The group's rail and a line under the heading take its color; with two captains the line runs from one color to the other. A theme that draws its own rail can use `--captain-rail` and `--captain-rail-dot`.
+
 ## When a captain runs out of work
 
 Settle or snooze the last thread or group a captain looks after, and a pop-up offers to do the same to the captain. A snoozed captain wakes when those threads do. It only asks after your own clicks, not when an agent settles something.

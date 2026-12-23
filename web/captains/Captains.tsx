@@ -498,6 +498,26 @@ export function CaptainFacesProvider(props: {
   return <FacesContext value={value}>{props.children}</FacesContext>;
 }
 
+/** The colors of the captains that look after the whole group, for its rail and heading line. */
+export function useGroupAccent(groupId: string | undefined): CSSProperties | undefined {
+  const { entries } = use(FacesContext);
+  if (groupId === undefined) return undefined;
+  const [first, second] = entries.filter(({ info }) =>
+    info.targets.some((target) => target.kind === "group" && target.id === groupId),
+  );
+  if (!first) return undefined;
+  return {
+    "--captain-hue": LOOK_COLORS[first.info.color],
+    "--captain-hue-end": LOOK_COLORS[(second ?? first).info.color],
+  } as CSSProperties;
+}
+
+/** A hairline under a group's heading that meets the rail below it. Nothing without a captain. */
+export function CaptainGroupLine({ groupId }: { readonly groupId: string }) {
+  const accent = useGroupAccent(groupId);
+  return accent ? <span aria-hidden data-captain-line style={accent} /> : null;
+}
+
 /** Give `groupId` for a group heading, or `thread` for a row. "All" shows no face: it says nothing here. */
 export function CaptainFaces(props: {
   readonly groupId?: string;
