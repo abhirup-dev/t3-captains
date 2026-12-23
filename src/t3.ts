@@ -27,6 +27,12 @@ export interface ShellThread {
   readonly lineage?: { readonly parentThreadId?: string | null };
   readonly group?: { readonly id: string; readonly name: string } | null;
   readonly archivedAt?: string | null;
+  readonly status?: string;
+  readonly updatedAt?: string;
+  readonly pendingRuntimeRequest?: unknown;
+  readonly pendingBackgroundTasks?: readonly unknown[];
+  readonly snoozedUntil?: string | null;
+  readonly pullRequests?: readonly { url: string }[];
   readonly settledOverride?: string | null;
 }
 

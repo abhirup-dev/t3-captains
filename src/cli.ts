@@ -25,6 +25,8 @@ import {
 } from "./model";
 import { CliError, type ShellThread, T3 } from "./t3";
 
+import { memory, snapshot } from "./supervision";
+
 const VERSION = "0.1.0";
 
 const usage = (message: string, help: string) => new CliError(message, help, 2);
@@ -182,6 +184,45 @@ const LOOK_FLAGS = {
 };
 
 const COMMANDS: Record<string, Command> = {
+  bearings: {
+    args: "[captain]",
+    about: "Local project snapshot and saved handoff as JSON. Older workers remain visible for pending decisions",
+    flags: { since: "mark workers changed after this ISO timestamp" },
+    examples: ["t3-captains bearings", "t3-captains bearings SDK --since 2026-01-01T00:00:00Z"],
+    run: async (args, flags) => {
+      const state = await State.load();
+      const captain = state.captain(args[0]);
+      const env = state.t3.environmentId;
+      print(JSON.stringify({
+        environmentId: env, captain: captain.id, job: captain.info.job,
+        ...memory(env, captain.id).read(),
+        assignments: captain.info.targets.map(target => state.describe(target)),
+        localWorkers: snapshot(env, captain.info, state.threads, flags.since),
+      }, null, 2));
+    },
+  },
+  mode: {
+    args: "[normal|quiet|afk]",
+    about: "Read or set this captain’s reporting preference. Does not schedule work or grant permission",
+    flags: {},
+    examples: ["t3-captains mode quiet", "t3-captains mode normal"],
+    run: async ([value]) => {
+      const state = await State.load();
+      const store = memory(state.t3.environmentId, state.captain(undefined).id);
+      print("mode: " + (value === undefined ? store.read() : store.mode(value)).mode);
+    },
+  },
+  stow: {
+    args: "<checkpoint|->",
+    about: "Replace this captain’s local handoff. Use - to read from stdin",
+    flags: {},
+    examples: ['t3-captains stow "Build approved, waiting for review"'],
+    run: async ([text]) => {
+      const state = await State.load();
+      const store = memory(state.t3.environmentId, state.captain(undefined).id);
+      print("saved: " + store.stow(text === "-" ? await Bun.stdin.text() : text).savedAt);
+    },
+  },
   list: {
     args: "",
     about: "Your captains and how much each looks after",
@@ -323,7 +364,7 @@ const COMMANDS: Record<string, Command> = {
       const name = nameOf(captain.title);
       const id = state.t3.start({
         project: flags.project ?? captain.projectId,
-        prompt: `${args[0]}\n\n(Started by the captain "${name}". When you finish or are blocked, tell it in a few lines with t3_thread_send, threadId ${captain.id}.)`,
+        prompt: `${args[0]}\n\n(Started by the captain "${name}". Report completion, blockers and direct user changes to scope or pauses in a few lines via t3_thread_send, mode queue, threadId ${captain.id}. Include evidence and any remaining decision.)`,
         title: flags.title,
         ...(flags.provider && flags.model
           ? { provider: flags.provider, model: flags.model }
@@ -421,6 +462,7 @@ const COMMANDS: Record<string, Command> = {
 };
 
 const NEEDS_ARGS: Record<string, [number, number]> = {
+  bearings: [0, 1], mode: [0, 1], stow: [1, 1],
   spawn: [1, 1], assign: [1, 50], unassign: [1, 50], retire: [1, 1], view: [0, 1], set: [0, 1],
 };
 
