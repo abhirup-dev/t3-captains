@@ -34,7 +34,7 @@ The bar on top shows its face, a "Captain" label and one line: the step, goal or
 
 ## Groups with a captain
 
-A captain of a whole group shows on its heading, not on every thread. The group's rail and a line under the heading take its color; with two captains the line runs from one color to the other. A theme that draws its own rail can use `--captain-rail` and `--captain-rail-dot`.
+A captain of a whole group shows on its heading, not on every thread. The group's rail takes its color, or the first one's if there are several. A theme that draws its own rail can use `--captain-rail` and `--captain-rail-dot`.
 
 ## When a captain runs out of work
 

@@ -65,28 +65,13 @@
   animation: none;
 }
 
-/* A group's rail, and a line under its heading, in the color of the captain that looks after it. Two
- * captains: the line runs from one color to the other. A theme that draws its own rail can use the
- * two variables. */
+/* A group's rail, in the color of the captain that looks after it. A theme that draws its own rail can
+ * use the two variables. */
 [data-captain-rail] {
   --captain-rail: color-mix(in srgb, var(--captain-hue) 50%, var(--sidebar));
   --captain-rail-dot: color-mix(in srgb, var(--captain-hue) 85%, var(--sidebar));
   color: var(--captain-rail);
   opacity: 1;
-}
-
-[data-captain-line] {
-  position: absolute;
-  inset-inline: calc(var(--spacing) * 3) calc(var(--spacing) * 2.5);
-  bottom: 0;
-  height: 1px;
-  pointer-events: none;
-  background: linear-gradient(
-    to right,
-    color-mix(in srgb, var(--captain-hue) 55%, transparent),
-    color-mix(in srgb, var(--captain-hue-end) 40%, transparent) 55%,
-    transparent
-  );
 }
 
 /* The dithered planet behind the conversation, from the Moonlight theme of Captains, evenly

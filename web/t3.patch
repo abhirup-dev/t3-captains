@@ -1978,7 +1978,7 @@ index 7edcf34f..d9ac41f3 100644
    );
  }
 diff --git a/apps/web/src/components/sidebar/SidebarThreadGroup.tsx b/apps/web/src/components/sidebar/SidebarThreadGroup.tsx
-index 3eedd6dc..c510bfb3 100644
+index 3eedd6dc..49e448a7 100644
 --- a/apps/web/src/components/sidebar/SidebarThreadGroup.tsx
 +++ b/apps/web/src/components/sidebar/SidebarThreadGroup.tsx
 @@ -1,9 +1,6 @@
@@ -1996,7 +1996,7 @@ index 3eedd6dc..c510bfb3 100644
  } from "lucide-react";
  import { cn } from "~/lib/utils";
  import { textDirection } from "~/textDirection";
-+import { CaptainFaces, CaptainGroupLine } from "../captains/Captains";
++import { CaptainFaces } from "../captains/Captains";
  import { ThreadGroupIcon } from "../ProjectFavicon";
  import { projectIconTintClassName } from "../../projectIconColors";
  import {
@@ -2035,15 +2035,7 @@ index 3eedd6dc..c510bfb3 100644
    const { listeners, node, setNodeRef, transform, transition, isDragging } = useSortable({
      id,
      disabled: props.draggable ? SIDEBAR_SORTABLE_DRAG_ENABLED : SIDEBAR_SORTABLE_DRAG_DISABLED,
-@@ -381,6 +376,7 @@ export function SidebarThreadGroup(props: {
-         setMenuOpen(true);
-       }}
-     >
-+      <CaptainGroupLine groupId={group.id} />
-       <button
-         type="button"
-         data-sidebar-row={id}
-@@ -420,19 +416,13 @@ export function SidebarThreadGroup(props: {
+@@ -420,19 +415,13 @@ export function SidebarThreadGroup(props: {
          >
            {group.name}
          </SharedTooltipTrigger>
